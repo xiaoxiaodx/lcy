@@ -1,0 +1,189 @@
+package com.lcy.ky.controller;
+
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
+import com.lcy.ky.config.MyLogger;
+import com.lcy.ky.entity.*;
+import com.lcy.ky.entity.http.DateRange;
+import com.lcy.ky.redis.RedisUserinfo;
+import com.lcy.ky.redis.redisson.MyRedissonLock;
+import com.lcy.ky.response.ResponseInfo;
+import com.lcy.ky.service.JbjService;
+import com.lcy.ky.service.UserJbjIncomeService;
+import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiOperation;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.rabbit.core.RabbitTemplate;
+import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import javax.servlet.http.HttpServletRequest;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
+
+import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
+
+/**
+ * <p>
+ * 前端控制器
+ * </p>
+ *
+ * @author dmj
+ * @since 2024-01-11
+ */
+@RestController
+@RequestMapping("/jbj")
+@Api(tags = "健宝家")
+public class JbjController {
+
+    @Autowired
+    RedisUserinfo redisUserinfo;
+
+    @Autowired
+    MyRedissonLock mRedissonLock;
+
+    @Autowired
+    UserJbjIncomeService jbjIncomeService;
+
+    @Autowired
+    JbjService jbjService;
+
+    @Autowired
+    RabbitTemplate rabbitTemplate;
+
+
+    Logger logger = LoggerFactory.getLogger("");
+
+    @PostMapping("/pay")
+    @ApiOperation("缴费")
+    public ResponseInfo pay(HttpServletRequest request) {
+
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+        JbjEntity jbjEntity = jbjService.getOne(Wrappers.<JbjEntity>query().eq("id", 1));
+
+        List<UserJbjIncomeEntity> payrecord = jbjIncomeService.list(Wrappers.<UserJbjIncomeEntity>query()
+                .eq("user_id", loginusr.getId())
+                .le("income", 0));
+
+        if (payrecord != null && payrecord.size() >= 3)
+            return ResponseInfo.fail("已缴费过3次!");
+
+        String logbase = "用户:" + loginusr.getName() + "-" + loginusr.getUsername() + " 健宝家缴费";
+
+
+        MyLogger.payLogger().info(logbase);
+        //第一次交
+        if (payrecord != null && payrecord.size() != 0 && payrecord.size() < 3) {//记录小于3条
+
+            //最近的天数
+            long nearestDays = 0;
+            //购买时间
+            LocalDateTime statT = payrecord.get(0).getIncomeTime();
+
+            //最小缴费时间,
+            LocalDateTime minT = statT.plusMonths(payrecord.size()).plusDays(1);
+
+
+            if (LocalDateTime.now().compareTo(minT) < 0) {
+                MyLogger.payLogger().info("缴费失败 最早缴费时间:" + minT.toLocalDate());
+                return ResponseInfo.fail("缴费失败,最早缴费时间:" + minT.toLocalDate());
+            }
+        }
+
+
+        int status = mRedissonLock.payUserCash(loginusr.getId(), jbjEntity.getCyclePayment());
+        if (status == 1) {
+            MyLogger.payLogger().info("缴费失败--->余额不足");
+            return ResponseInfo.fail("余额不足");
+        }
+
+        if (status == -1) {
+            MyLogger.payLogger().info("缴费失败--->网络繁忙");
+            return ResponseInfo.fail("网络繁忙");
+        }
+
+        UserJbjIncomeEntity userJbjIncome = new UserJbjIncomeEntity();
+        userJbjIncome.setUserId(loginusr.getId());
+        userJbjIncome.setIncomeTime(LocalDateTime.now());
+        userJbjIncome.setJbjId(jbjEntity.getId());
+        userJbjIncome.setIncome(jbjEntity.getCyclePayment().negate());
+        jbjIncomeService.save(userJbjIncome);
+
+        MyLogger.payLogger().info("缴费成功");
+
+        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userJbjIncome);
+
+        return ResponseInfo.success("已提交缴费申请!");
+    }
+
+
+    @PostMapping("/record")
+    @ApiOperation("记录")
+    public ResponseInfo<List<UserJbjIncomeEntity>> record(HttpServletRequest request) {
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        List<UserJbjIncomeEntity> record = jbjIncomeService.list(Wrappers.<UserJbjIncomeEntity>query()
+                .eq("user_id", loginusr.getId()));
+
+        return ResponseInfo.success(record);
+    }
+
+
+    @PostMapping("/nextPayCyc")
+    @ApiOperation("下一个缴费周期")
+    public ResponseInfo<DateRange> nextPayCyc(HttpServletRequest request) {
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+        List<UserJbjIncomeEntity> payrecord = jbjIncomeService.list(Wrappers.<UserJbjIncomeEntity>query()
+                .eq("user_id", loginusr.getId())
+                .le("income", 0));
+
+        LocalDateTime starT = null;
+        LocalDateTime endT = null;
+
+        if (payrecord == null || payrecord.size() == 0) {
+            starT = LocalDateTime.now();
+            endT = LocalDateTime.now().plusDays(30);
+            return ResponseInfo.success(new DateRange(starT.toLocalDate(), endT.toLocalDate()));
+        } else if (payrecord.size() < 3) {
+
+            //购买时间
+            LocalDateTime statT = payrecord.get(0).getIncomeTime();
+            //最小缴费时间,
+            LocalDateTime minT = statT.plusMonths( payrecord.size()).plusDays(1);
+            LocalDateTime maxT = statT.plusMonths((payrecord.size()+1));
+            return ResponseInfo.success(new DateRange(minT.toLocalDate(), maxT.toLocalDate()));
+
+        } else
+            return ResponseInfo.fail("已缴费完成");
+
+
+    }
+}

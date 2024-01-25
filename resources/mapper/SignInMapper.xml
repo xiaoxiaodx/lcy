@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lcy.ky.mapper.SignInMapper">
+
+        <resultMap id="BaseResultMap" type="com.lcy.ky.entity.SignInEntity">
+            <id column="id" property="id" jdbcType="INTEGER"/>
+            <result column="user_id" property="userId" jdbcType="INTEGER"/>
+            <result column="reward" property="reward" jdbcType="DECIMAL"/>
+            <result column="additional_reward" property="additionalReward" jdbcType="DECIMAL"/>
+            <result column="sign_in_date" property="signInDate" jdbcType="TIMESTAMP"/>
+        </resultMap>
+
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into ky_sign_in
+        (user_id,reward,additional_reward,sign_in_date)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+            #{item.userId},
+            #{item.reward},
+            #{item.additionalReward},
+            #{item.signInDate})
+        </foreach>
+    </insert>
+
+    <select id="monthList" resultMap="BaseResultMap">
+        select *
+        from ky_sign_in
+        where user_id = #{userid}
+        and year(sign_in_date)=#{year}
+        and month(sign_in_date)=#{month}
+        order by sign_in_date asc
+    </select>
+
+</mapper>

@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lcy.ky.mapper.UserInfoMapper">
+
+
+    <update id="batchUpdateAchievement" parameterType="java.util.List">
+        update ky_user_info
+        set team_achievement = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.teamAchievement}
+        </foreach>
+        end,
+        member_level = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.memberLevel}
+        </foreach>
+        end
+        where id IN
+        <foreach collection="list" item="userinfo" index="index" separator="," open="(" close=")">
+            #{userinfo.id}
+        </foreach>
+    </update>
+
+    <update id="batchUpdateIpo" parameterType="java.util.List">
+        update ky_user_info
+        set ipo = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.ipo}
+        </foreach>
+        end,
+        initial_share = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.initialShare}
+        </foreach>
+        end
+        where id IN
+        <foreach collection="list" item="userinfo" index="index" separator="," open="(" close=")">
+            #{userinfo.id}
+        </foreach>
+    </update>
+
+    <update id="batchUpdateCash" parameterType="java.util.List">
+        update ky_user_info
+        set cash_balance = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.cashBalance}
+        </foreach>
+        end
+        where id IN
+        <foreach collection="list" item="userinfo" index="index" separator="," open="(" close=")">
+            #{userinfo.id}
+        </foreach>
+    </update>
+
+    <update id="batchUpdateJxbIncome" parameterType="java.util.List">
+        update ky_user_info
+        set jxb_balance = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.jxbBalance}
+        </foreach>
+        end,
+        card_income = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.cardIncome}
+        </foreach>
+        end,
+        product_income = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.productIncome}
+        </foreach>
+        end,
+        share_income = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.shareIncome}
+        </foreach>
+        end,
+        jbj_income = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.jbjIncome}
+        </foreach>
+        end,
+        signin_pre_time = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.signinPreTime}
+        </foreach>
+        end,
+        sign_in_income = CASE id
+        <foreach item="userinfo" index="index" collection="list" separator=" ">
+            when #{userinfo.id} then #{userinfo.signInIncome}
+        </foreach>
+        end
+        where id IN
+        <foreach collection="list" item="userinfo" index="index" separator="," open="(" close=")">
+            #{userinfo.id}
+        </foreach>
+    </update>
+
+
+    <resultMap id="bashMap" type="com.lcy.ky.entity.UserInfoEntity">
+
+        <result column="parent_id" property="parentId"/>
+        <result column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="member_level" property="memberLevel"/>
+
+        <result column="team_achievement" property="teamAchievement"/>
+        <result column="name" property="name"/>
+        <result column="id_card" property="idCard"/>
+        <result column="phone" property="phone"/>
+
+        <result column="invitation_code" property="invitationCode"/>
+        <result column="initial_share" property="initialShare"/>
+        <result column="ipo" property="ipo"/>
+        <result column="sign_in_income" property="signInIncome"/>
+
+        <result column="signin_pre_time" property="signinPreTime"/>
+        <result column="signin_lasts_days" property="signinLastsDays"/>
+        <result column="sign_in_count" property="signInCount"/>
+        <result column="share_income" property="shareIncome"/>
+
+        <result column="product_income" property="productIncome"/>
+        <result column="jxb_balance" property="jxbBalance"/>
+        <result column="jbj_income" property="jbjIncome"/>
+        <result column="jbj_next_income_time" property="jbjNextIncomeTime"/>
+
+        <result column="card_income" property="cardIncome"/>
+        <result column="cash_balance" property="cashBalance"/>
+
+    </resultMap>
+
+    <select id="batchSelectByParenId" resultMap="bashMap" parameterType="java.util.List">
+        select *
+        from ky_user_info
+        where parent_id IN
+        <foreach collection="ids" item="item" index="index" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </select>
+
+</mapper>

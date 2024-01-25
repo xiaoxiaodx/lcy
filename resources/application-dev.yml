@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: rtcm-account
+  datasource:
+    username: root
+    password: 123456
+    url: jdbc:mysql://127.0.0.1:3306/ky
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  rabbitmq:
+    host: 127.0.0.1
+    port: 5672
+    username: guest
+    password: guest
+    publisher-returns: true                   # 确认消息已发送到队列 return
+    publisher-confirm-type: correlated        # 开启消息确认机制 confirm 异步
+    listener:
+      simple:
+        acknowledge-mode: manual              # 消息开启手动确认
+        default-requeue-rejected: true        # 拒绝消息是否重回队列
+  redis:
+    host: 127.0.0.1
+    port: 6379
+  mvc:
+    async:
+      request-timeout: 10000    #10s超时
+mybatis-plus:
+  mapper-locations: classpath:mapper/*.xml
+#  config-location:
+#    classpath:mybatis/mybatis-config.xml
+#server:
+#  tomcat:
+#    threads:
+#      max: 200
+#    accept-count: 100
+#    max-connections: 10000
+logging:
+  level:
+    org:
+      springframework: INFO

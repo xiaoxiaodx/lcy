@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.lcy.ky.mapper.UserCardIncomeMapper">
+
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        insert into ky_user_card_income
+        (user_card_id,income_cycle_index,
+        income)
+        VALUES
+        <foreach collection="incoms" item="income" separator=",">
+            (
+            #{income.userCardId},
+            #{income.incomeCycleIndex},
+            #{income.income})
+        </foreach>
+    </insert>
+
+
+</mapper>
