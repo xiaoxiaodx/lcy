@@ -5,7 +5,7 @@ import lombok.Data;
 import java.io.Serializable;
 
 @Data
-public class ResponseInfo<T> implements Serializable{
+public class ResponseInfo<T> implements Serializable {
 
     /**
      * 状态码
@@ -24,42 +24,43 @@ public class ResponseInfo<T> implements Serializable{
 
     public static <T> ResponseInfo<T> success() {
         int code = ResponseCodeEnums.HTTP_STATUS_200.getCode();
-        return new ResponseInfo<T>(code,ResponseCodeEnums.HTTP_STATUS_200.getMessage());
+        return new ResponseInfo<T>(code, ResponseCodeEnums.HTTP_STATUS_200.getMessage());
     }
 
 
     public static <T> ResponseInfo<T> success(T data) {
         int code = ResponseCodeEnums.HTTP_STATUS_200.getCode();
-        return new ResponseInfo<T>(code, ResponseCodeEnums.HTTP_STATUS_200.getMessage(),data);
+        return new ResponseInfo<T>(code, ResponseCodeEnums.HTTP_STATUS_200.getMessage(), data);
     }
 
 
     public static <T> ResponseInfo<T> fail(ResponseCodeEnums rescode) {
         int code = rescode.getCode();
-        return new ResponseInfo<T>(code,rescode.getMessage());
+        return new ResponseInfo<T>(code, rescode.getMessage());
     }
 
-    public static <T> ResponseInfo<T> fail(ResponseCodeEnums rescode,T data) {
+    public static <T> ResponseInfo<T> fail(ResponseCodeEnums rescode, T data) {
         int code = rescode.getCode();
-        return new ResponseInfo<T>(code, rescode.getMessage(),data);
+        return new ResponseInfo<T>(code, rescode.getMessage(), data);
     }
+
     public static <T> ResponseInfo<T> fail(String msg) {
         int code = ResponseCodeEnums.HTTP_STATUS_500.getCode();
-        return new ResponseInfo<T>(code, msg,null);
+        return new ResponseInfo<T>(code, msg, null);
     }
 
-    public static <T> ResponseInfo<T> fail(ResponseCodeEnums rescode,String msg,T data) {
+    public static <T> ResponseInfo<T> fail(ResponseCodeEnums rescode, String msg, T data) {
         int code = rescode.getCode();
-        return new ResponseInfo<T>(code, msg,data);
+        return new ResponseInfo<T>(code, msg, data);
     }
 
-    public static<T>  ResponseInfo<T> fail(T data) {
+    public static <T> ResponseInfo<T> fail(T data) {
         int code = ResponseCodeEnums.HTTP_STATUS_500.getCode();
-        return new ResponseInfo<T>(code, ResponseCodeEnums.HTTP_STATUS_500.getMessage(),data);
+        return new ResponseInfo<T>(code, ResponseCodeEnums.HTTP_STATUS_500.getMessage(), data);
 
     }
 
-    public static<T>  ResponseInfo<T> fail() {
+    public static <T> ResponseInfo<T> fail() {
         int code = ResponseCodeEnums.HTTP_STATUS_500.getCode();
         return new ResponseInfo<T>(code, ResponseCodeEnums.HTTP_STATUS_500.getMessage());
 
@@ -70,6 +71,12 @@ public class ResponseInfo<T> implements Serializable{
         this.msg = statusEnums.getMessage();
     }
 
+    public ResponseInfo() {
+
+
+    }
+
+
     /**
      * 若没有数据返回，可以人为指定状态码和提示信息
      */
@@ -77,7 +84,8 @@ public class ResponseInfo<T> implements Serializable{
         this.code = code;
         this.msg = msg;
     }
-    public ResponseInfo(int code, String msg,T data) {
+
+    public ResponseInfo(int code, String msg, T data) {
         this.code = code;
         this.msg = msg;
         this.data = data;

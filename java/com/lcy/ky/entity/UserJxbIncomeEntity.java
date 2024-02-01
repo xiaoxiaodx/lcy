@@ -39,9 +39,9 @@ public class UserJxbIncomeEntity implements Serializable {
     public static final int Type_BalanceIncome = 3;//余额利息
     public static final int Type_Product = 4;//产品收益
 
-    public static final int Type_Card = 4;//卡收益
-    public static final int Type_InitialShare = 5;//原始股分红
-    public static final int Type_JbjIncome = 6;//健保家收益
+    public static final int Type_Card = 5;//卡收益
+    public static final int Type_InitialShare = 6;//原始股分红
+    public static final int Type_JbjIncome = 7;//健保家收益
 
 
     private static final long serialVersionUID = 1L;

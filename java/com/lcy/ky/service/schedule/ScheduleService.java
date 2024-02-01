@@ -2,6 +2,7 @@ package com.lcy.ky.service.schedule;
 
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lcy.ky.entity.*;
 import com.lcy.ky.service.*;
 import org.slf4j.Logger;
@@ -16,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.lcy.ky.rabbitmq.RabbitmqListen.Rabbit_ExchangeName;
 import static com.lcy.ky.rabbitmq.RabbitmqListen.Rabbit_JxbIncomeRouteKey;
@@ -47,6 +49,23 @@ public class ScheduleService {
     UserShareService userShareService;
 
     @Autowired
+    UserJbjIncomeService jbjIncomeService;
+    @Autowired
+    ProductService productService;
+
+    @Autowired
+    ProductCycleRewardRuleService productCycleRewardRuleService;
+    @Autowired
+    CardCycleRewardRuleService cardCycleRewardRuleService;
+    @Autowired
+    CardService cardService;
+    @Autowired
+    ShareService shareService;
+
+    @Autowired
+    JbjService jbjService;
+
+    @Autowired
     RabbitTemplate rabbitTemplate;
 
     @Autowired
@@ -65,12 +84,82 @@ public class ScheduleService {
 
         log.info("\n*****************开始记录收益数据****************\n");
 
-        List<UserInfoEntity> userInfoEntities = userInfoService.selectUserProperty();
+        //查询用户财产信息
+        List<UserInfoEntity> allUser = userInfoService.list();
+
+        //用户产品
+        List<UserProductEntity> allUserProduct = userProductService.list();
+        //用户原始股
+        List<UserShareEntity> allUserShare = userShareService.list();
+        //用户卡
+        List<UserCardEntity> allUserCard = userCardService.list();
+        //所有产品
+        List<ProductEntity> allProduct = productService.list();
+        //所有原始股
+        List<ShareEntity> allShare = shareService.list();
+        //所有卡
+        List<CardEntity> allCard = cardService.list();
+
+        //所有产品规则
+        List<ProductCycleRewardRuleEntity> productRules = productCycleRewardRuleService.list();
+        //所有卡规则
+        List<CardCycleRewardRuleEntity> cardRules = cardCycleRewardRuleService.list();
+
+        List<UserInfoEntity> userInfoPropertys = allUser.stream().map(user -> {
+
+            allUserProduct.stream().filter(item -> item
+                    .getUserId().intValue() == user.getId().intValue()).forEach(item1 -> {
+
+                if (user.getProductList() == null)
+                    user.setProductList(new ArrayList<>());
+
+                ProductEntity pe = allProduct.stream().filter(item -> item.getId() == item1.getProductId())
+                        .findFirst().orElse(null);
+                if (pe != null) {
+                    List<ProductCycleRewardRuleEntity> rules = productRules.stream()
+                            .filter(item -> item.getProductId() == pe.getId()).collect(Collectors.toList());
+                    pe.setRules(rules);
+                }
+                item1.setProduct(pe);
+                user.getProductList().add(item1);
+            });
+            allUserShare.stream().filter(item -> item
+                    .getUserId().intValue() == user.getId().intValue()).forEach(item1 -> {
+
+                if (user.getShareList() == null)
+                    user.setShareList(new ArrayList<>());
+
+                ShareEntity se = allShare.stream().filter(item -> item.getId() == item1.getShareId())
+                        .findFirst().orElse(null);
+                item1.setShareEntity(se);
+                user.getShareList().add(item1);
+
+            });
+            allUserCard.stream().filter(item -> item
+                    .getUserId().intValue() == user.getId().intValue()).forEach(item1 -> {
+
+                if (user.getCardList() == null)
+                    user.setCardList(new ArrayList<>());
 
 
-        QueryWrapper queryWrapper = new QueryWrapper();
-        queryWrapper.eq("id", 1);
-        GlobalParameterEntity globalParameter = globalParameterService.getOne(queryWrapper);
+                CardEntity ce = allCard.stream().filter(item -> item.getId() == item1.getCardId())
+                        .findFirst().orElse(null);
+                if (ce != null) {
+                    List<CardCycleRewardRuleEntity> rules = cardRules.stream()
+                            .filter(item -> item.getCardId() == ce.getId()).collect(Collectors.toList());
+                    ce.setRules(rules);
+                }
+                item1.setCardEntity(ce);
+                user.getCardList().add(item1);
+            });
+
+            return user;
+        }).collect(Collectors.toList());
+
+
+//        QueryWrapper queryWrapper = new QueryWrapper();
+//        queryWrapper.eq("id", 1);
+//        GlobalParameterEntity globalParameter = globalParameterService.getOne(queryWrapper);
 
 
         //所有产生收益的用户产品
@@ -86,14 +175,17 @@ public class ScheduleService {
         //原始股 --- 都有收益
         List<UserShareEntity> incomeUserShare = new ArrayList<>();
 
-        //jbj收益
+        //产生收益的jbj
         List<UserJbjIncomeEntity> jbjIncomeList = new ArrayList<>();
 
+        //jbj缴费记录
+        List<UserJbjIncomeEntity> jbjPayList = jbjIncomeService.list();;
+        JbjEntity jbjEntity = jbjService.getOne(Wrappers.<JbjEntity>query().eq("id", 1));
+        List<UserInfoEntity> jbjIncomeUser = new ArrayList<>();
+        for (int i = 0; i < userInfoPropertys.size(); i++) {
 
-        for (int i = 0; i < userInfoEntities.size(); i++) {
 
-
-            UserInfoEntity userInfoEntity = userInfoEntities.get(i);
+            UserInfoEntity userInfoEntity = userInfoPropertys.get(i);
 
             incomeSettlement.productIncome(userInfoEntity, incomeUserProductList, userProductIncomeList);
 
@@ -101,29 +193,33 @@ public class ScheduleService {
 
             incomeSettlement.initialShareIncome(userInfoEntity, incomeUserShare);
 
-            incomeSettlement.jbjIncome(userInfoEntity, jbjIncomeList);
+            incomeSettlement.jbjIncome(userInfoEntity,jbjEntity, jbjIncomeList,jbjPayList,jbjIncomeUser);
 
             incomeSettlement.balanceIncome(userInfoEntity);
 
         }
 
-        userProductService.batchUpdateIncomeTime(incomeUserProductList);
-        userProductIncomeService.batchInsert(userProductIncomeList);
+        //更新产品收益时间 及 插入收益记录
+        if (incomeUserProductList.size() > 0)
+            userProductService.batchUpdateIncomeTime(incomeUserProductList);
+        if (userProductIncomeList.size() > 0)
+            userProductIncomeService.batchInsert(userProductIncomeList);
 
-        //批量更新收益时间
+        //更新卡收益时间 及 插入收益记录
         if (incomeUserCardList.size() > 0)
             userCardService.batchUpdateIncomeTime(incomeUserCardList);
-
-        //批量更新收益记录
         if (cardIncomeList.size() > 0)
             userCardIncomeService.batchInsert(cardIncomeList);
 
-        //批量更新原始股收益时间
+        //批量更新原始股收益时间  ,原始股收益都一样 就不插入收益记录了
         if (incomeUserShare.size() > 0)
             userShareService.batchUpdateIncomeTime(incomeUserShare);
 
+        if(jbjIncomeList.size()>0)
+            jbjIncomeService.batchInsert(jbjIncomeList);
 
-
+        if(jbjIncomeUser.size()>0)
+            userInfoService.batchUpdateJbjNextIncomeTime(jbjIncomeUser);
 
     }
 }

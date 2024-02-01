@@ -100,10 +100,10 @@ public class RealtimeIncome {
             signinExtra = rule.getSignInCycleAdditionalReward().multiply(BigDecimal.valueOf(cycleCount));
         }
 
-
+        userInfoEntity.setSigninLastsDays(signinLastsDays);
         userInfoEntity.setSigninPreTime(signinTime);
         userInfoEntity.setSignInCount(signinCount + 1);
-
+        userInfoEntity.setSignInIncome(userInfoEntity.getSignInIncome().add(signInincome.add(signinExtra)));
 
         logger.info(logbase + "  收益余额:" + curJxbBalance + "  签到奖励:" + signInincome + "  额外奖励:" + signinExtra);
 

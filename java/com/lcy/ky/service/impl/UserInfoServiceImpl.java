@@ -29,6 +29,11 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfoEnt
     }
 
     @Override
+    public int batchUpdateJbjNextIncomeTime(List<UserInfoEntity> list) {
+        return userInfoMapper.batchUpdateJbjNextIncomeTime(list);
+    }
+
+    @Override
     public int batchUpdateCash(List<UserInfoEntity> list) {
         return userInfoMapper.batchUpdateCash(list);
     }
@@ -44,10 +49,7 @@ public class UserInfoServiceImpl extends ServiceImpl<UserInfoMapper, UserInfoEnt
         return userInfoMapper.batchUpdateAchievement(list);
     }
 
-    @Override
-    public List<UserInfoEntity> selectUserProperty() {
-        return null;
-    }
+
 
     @Override
     public List<UserInfoEntity> batchSelectByParenId(List<Integer> ids) {

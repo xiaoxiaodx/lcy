@@ -34,8 +34,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import static com.lcy.ky.entity.UserJxbIncomeEntity.*;
-import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.Cash_Income_Type_Realease;
-import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.Cash_Income_Type_Team;
+import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.*;
 import static com.lcy.ky.rabbitmq.UserCostMsg.*;
 
 
@@ -44,6 +43,8 @@ public class RabbitmqListen {
 
 
     static public final String Rabbit_ExchangeName = "com.lcy.ky";
+
+    static public final String Rabbit_Delay_Exchange_Name = "com.lcy.ky.delay";
     static public final String Rabbit_JxbIncomeQueueName = "JxbIncome";
     static public final String Rabbit_JxbIncomeRouteKey = "com.lcy.ky.jxbIncome";
 
@@ -55,8 +56,8 @@ public class RabbitmqListen {
     static public final String Rabbit_UserCostRouteKey = "com.lcy.ky.userCost";
 
     //第三方支付
-
-
+    static public final String Rabbit_QieziCheckQueueName = "Qiezi";
+    static public final String Rabbit_QieziChecktRouteKey = "com.lcy.ky.delay.qiezi";
     //现金收益
     static public final String Rabbit_CashIncomeQueueName = "CashIncome";
     static public final String Rabbit_CashIncomeRouteKey = "com.lcy.ky.cashincome";
@@ -92,6 +93,8 @@ public class RabbitmqListen {
     CycleIncomeSettlement cycleIncomeSettlement;
 
     @Autowired
+    UserJxbIncomeService userJxbIncomeService;
+    @Autowired
     MyRedissonLock mRedissonLock;
     private final Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -99,7 +102,7 @@ public class RabbitmqListen {
     @Autowired
     RabbitAdmin rabbitAdmin;
 
-    void createQueue() {
+    void createNormalQueue() {
         //创建一个用于提现结构获取的消息队列
         //创建交换机
         //Exchange exchange = new DirectExchange("zp.hb",true,false);
@@ -140,10 +143,37 @@ public class RabbitmqListen {
         logger.info("-------->>>>>>>>执行完成");
     }
 
+    void createDelayQueue() {
+        /*
+         * *创建一个延迟交换机 每个代理商一个交换机
+         * */
+        logger.info("-------->>>>>>>>开始创建延迟交换机");
+        Map<String, Object> arguments = new HashMap<>();
+        arguments.put("x-delayed-type", "direct");
+        Exchange exchange = new CustomExchange(
+                Rabbit_Delay_Exchange_Name,
+                "x-delayed-message",
+                true,
+                false,
+                arguments
+        );
+       // DirectExchange  directExchange = ExchangeBuilder.directExchange(Rabbit_Delay_Exchange_Name).delayed().durable(true).build();
+        rabbitAdmin.declareExchange(exchange);
+
+        Queue queue = new Queue(Rabbit_QieziCheckQueueName);
+
+        rabbitAdmin.declareQueue(queue);
+        rabbitAdmin.declareBinding(BindingBuilder.bind(queue).to(exchange).with(Rabbit_QieziChecktRouteKey).and(null));
+
+        logger.info("-------->>>>>>>>执行完成");
+
+
+    }
+
     @PostConstruct
     public void init() {
-        createQueue();
-
+        createNormalQueue();
+        //createDelayQueue();
 
         rabbitTemplate.setConfirmCallback(new RabbitTemplate.ConfirmCallback() {
             @Override
@@ -168,7 +198,7 @@ public class RabbitmqListen {
                 returnedMessage.getMessage();
                 returnedMessage.getExchange();
                 returnedMessage.getRoutingKey();
-
+                logger.warn("消息投递失败");
                 logger.warn("Message:" + returnedMessage.getMessage());
                 logger.warn("Exchange:" + returnedMessage.getExchange());
                 logger.warn("RoutingKey:" + returnedMessage.getRoutingKey());
@@ -229,6 +259,7 @@ public class RabbitmqListen {
 
         List<UserInfoEntity> updateUser = userInfoService.listByIds(usrids);
 
+
         List<UserInfoEntity> result = updateUser.stream().map(user -> {
 
             jxbIncomeList.stream().filter(msg -> msg.getUserId().intValue() == user.getId().intValue())
@@ -238,25 +269,27 @@ public class RabbitmqListen {
                         int type = jxbincome.getType();
                         BigDecimal newIncome = jxbincome.getIncome();
                         BigDecimal balance = user.getJxbBalance();
+
+                        jxbincome.setBalance(jxbincome.getBalance());
                         switch (type) {
                             //实时产生的收益在这里处理
                             case Type_SignIn:
-
+                                //在里边更新了user的签到时间，签到
                                 SignInEntity signInEntity = realtimeIncome.signInIncome(user, globalParameter, jxbincome.getIncomeTime());
-                                user.setSigninPreTime(jxbincome.getIncomeTime());
-                                int sc = user.getSignInCount();
-                                user.setSignInCount(sc + 1);
                                 //null代表重复签到
                                 if (signInEntity != null) {
                                     signInList.add(signInEntity);
                                     //签到的 收益在这里产生的，为了统一代码格式（switch语句后边计算）,将签到收益，放入jxbincome
                                     jxbincome.setIncome(signInEntity.getReward().add(signInEntity.getAdditionalReward()));
-                                }
+                                } else
+                                    jxbincome.setIncome(BigDecimal.valueOf(0));
                                 break;
                             case Type_Promotion://在支付结算队列里边计算过了推广奖和会员名称
 //                                user.setProductIncome(user.get().add(newIncome));
+
                                 break;
                             case Type_Product:
+
                                 user.setProductIncome(user.getProductIncome().add(newIncome));
                                 break;
                             case Type_InitialShare:
@@ -272,14 +305,19 @@ public class RabbitmqListen {
                                 BigDecimal cashRelease = globalParameter.getJxbReleaseRate();
 
                                 BigDecimal income = balance.multiply(jxbIncomRate);
+                                jxbincome.setIncome(income);
 
                                 balance = balance.add(income);
 
-                                BigDecimal cash = balance.multiply(cashRelease);
-                                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-                                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashIncomeRouteKey,
-                                        new UserCashIncomeMsg(Cash_Income_Type_Realease, cash, user.getId()));
-
+                                if (balance.doubleValue() > 0) {
+                                    //现金收益发送出去
+                                    BigDecimal cash = balance.multiply(cashRelease);
+                                    rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+                                    rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashIncomeRouteKey,
+                                            new UserCashIncomeMsg(Cash_Income_Type_Realease, cash, user.getId()));
+                                } else {
+                                    jxbincome.setIncome(BigDecimal.valueOf(0));
+                                }
                                 break;
                             default:
                                 logger.error(logger + "\n位置的jxb收益:" + jxbincome.getType() + ", " + jxbincome.getType() + ", " + jxbincome.getIncome());
@@ -295,6 +333,14 @@ public class RabbitmqListen {
         if (signInList.size() > 0)
             signInService.batchInsert(signInList);
 
+        if (jxbIncomeList.size() > 0) {
+
+            List<UserJxbIncomeEntity> jxbincomeres = jxbIncomeList.stream()
+                    .filter(item -> item.getType().intValue() == Type_BalanceIncome && item.getIncome().doubleValue() > 0)
+                    .collect(Collectors.toList());
+            if (jxbincomeres.size() > 0)
+                userJxbIncomeService.batchInsert(jxbincomeres);
+        }
         if (result.size() > 0)
             userInfoService.batchUpdateJxbIncome(result);
 
@@ -408,7 +454,6 @@ public class RabbitmqListen {
             userInfoService.batchUpdateIpo(result);
 
 
-
         long endTime = System.currentTimeMillis();
         long cost = endTime - startTime;
 
@@ -517,6 +562,16 @@ public class RabbitmqListen {
                     incomStr += (" 团队收益奖励:" + entity.getUserId() + "---" + entity.getCash() + "   ");
                 else if (entity.getType() == Cash_Income_Type_Realease)
                     incomStr += ("健享宝余额释放奖励:" + entity.getUserId() + "---" + entity.getCash() + "   ");
+                else if (entity.getType() == Cash_Income_Type_Recharge)
+                    incomStr += ("充值:" + entity.getUserId() + "---" + entity.getCash() + "   ");
+                else if(entity.getType() == Cash_Income_Type_Withdrawal_Fail_Timeout)
+                    incomStr += ("提现失败返回:" + entity.getUserId() + "---" + entity.getCash() + "   ");
+                userid = entity.getUserId();
+
+            } else if (obj instanceof UserQieziPayEntity) {//这里表示提现，充值放到UserCashIncomeMsg去了
+
+                UserQieziPayEntity entity = (UserQieziPayEntity) obj;
+                incomStr += ("提现金额:"+entity.getUserId() + "---" + entity.getMoney()+"元");
                 userid = entity.getUserId();
 
             } else
@@ -597,5 +652,44 @@ public class RabbitmqListen {
 
 
     }
+    /*** 这里不做处理 全部依靠第三方平台通知
+    @Autowired
+    UserQieziPayService userQieziPayService;
+    @RabbitListener(queues = Rabbit_QieziCheckQueueName)
+    public synchronized void qieziCheck(Message message, Channel channel) throws IOException, InterruptedException {
+        long startTime = System.currentTimeMillis();
+        long threadId = Thread.currentThread().getId();
 
+        logger.info("qieziCheck线程id:" + threadId );
+
+        UserQieziPayEntity userQieziPayEntity = (UserQieziPayEntity) messageConverter.fromMessage(message);
+
+        QueryWrapper queryWrapper = new QueryWrapper();
+        queryWrapper.eq("user_id",userQieziPayEntity.getUserId());
+        queryWrapper.eq("appOrderNo",userQieziPayEntity.getAppOrderNo());
+        queryWrapper.eq("transaction_type",userQieziPayEntity.getTransactionType());
+
+        UserQieziPayEntity mu = userQieziPayService.getOne(queryWrapper);
+
+        if(mu.getStatus() != 2){//未收到回调通知
+            mu.setStatus(3);
+            mu.setRemark("系统检测超时");
+            userQieziPayService.saveOrUpdate(mu);
+
+
+            //提现超时冻结的现金
+            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey,
+                    new UserCashIncomeMsg(Cash_Income_Type_Withdrawal_Fail_Timeout,mu.getMoney(), mu.getUserId()));
+
+        }
+
+        channel.basicNack(message.getMessageProperties().getDeliveryTag(), false, false);
+
+
+        long endTime = System.currentTimeMillis();
+        long cost = endTime - startTime;
+        logger.info("处理耗时[" + cost + "ms]");
+    }
+    ******/
 }

@@ -36,6 +36,9 @@ public class UserCardIncomeEntity implements Serializable {
     @TableField("user_card_id")
     private Integer userCardId;
 
+    @TableField("card_id")
+    private Integer cardId;
+
     @TableField("income_time")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 

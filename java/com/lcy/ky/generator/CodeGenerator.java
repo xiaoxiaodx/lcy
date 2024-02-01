@@ -31,7 +31,7 @@ public class CodeGenerator {
 //            "ky_share","ky_share_sale_record",
 //            "ky_sign_in","ky_sign_in_cycle_reward_rule",
 //            "ky_user_info"};// 设置需要生成的表名
-    static String[] tables = {"ky_text,ky_images"};
+    static String[] tables = {"ky_user_qiezi_pay"};
     /**
      * 执行 run
      */

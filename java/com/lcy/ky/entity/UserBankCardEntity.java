@@ -47,6 +47,11 @@ public class UserBankCardEntity implements Serializable {
     @NotBlank(message = "姓名不能为空", groups = ValidtorGroup.insert.class)
     private String name;
 
+    @ApiModelProperty("身份证")
+    @TableField("id_card")
+    @NotBlank(message = "身份证不能为空", groups = ValidtorGroup.insert.class)
+    private String idCard;
+
     @ApiModelProperty("开户地")
     @TableField("addr")
     @NotBlank(message = "开户地不能为空", groups = ValidtorGroup.insert.class)
@@ -58,7 +63,7 @@ public class UserBankCardEntity implements Serializable {
     @NotBlank(message = "预留手机号不能为空", groups = ValidtorGroup.insert.class)
     private String phone;
 
-    @ApiModelProperty("哪个银行")
+    @ApiModelProperty("哪个银行(中农工建)")
     @TableField("type")
     @NotBlank(message = "银行不能为空", groups = ValidtorGroup.insert.class)
     private String type;

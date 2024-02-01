@@ -1,6 +1,6 @@
 package com.lcy.ky.service;
 
-import com.lcy.ky.entity.UserWithdrawalEntity;
+import com.lcy.ky.entity.UserQieziPayEntity;
 import com.baomidou.mybatisplus.extension.service.IService;
 
 /**
@@ -9,8 +9,8 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * </p>
  *
  * @author dmj
- * @since 2024-01-23
+ * @since 2024-01-30
  */
-public interface UserWithdrawalService extends IService<UserWithdrawalEntity> {
+public interface UserQieziPayService extends IService<UserQieziPayEntity> {
 
 }

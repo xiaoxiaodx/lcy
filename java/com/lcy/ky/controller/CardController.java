@@ -93,7 +93,7 @@ public class CardController {
         return ResponseInfo.success(cardService.list(Wrappers.<CardEntity>query().orderByAsc("price")));
     }
 
-    @PostMapping("/cardRule")
+    @GetMapping("/cardRule")
     @ApiOperation("卡奖励规则")
     @ApiImplicitParams({
             @ApiImplicitParam(value = "卡id", name = "cardId", dataType = "Integer", paramType = "query", required = true)})

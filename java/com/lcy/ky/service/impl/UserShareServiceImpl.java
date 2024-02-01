@@ -32,8 +32,5 @@ public class UserShareServiceImpl extends ServiceImpl<UserShareMapper, UserShare
     public int batchInsert(List<UserShareEntity> list){
         return userShareMapper.batchInsert(list);
     }
-    @Override
-    public List<UserInfoEntity> getUserProperty() {
-        return null;
-    }
+
 }

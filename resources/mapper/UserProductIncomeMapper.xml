@@ -8,7 +8,7 @@
         (user_product_id,
         income)
         VALUES
-        <foreach collection="incoms" item="income" separator=",">
+        <foreach collection="incomes" item="income" separator=",">
             (
             #{income.userProductId},
             #{income.income})

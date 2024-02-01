@@ -109,6 +109,12 @@ public class RedisUserinfo {
         redisUtils.delete(token + Key_Userinfo);
     }
 
+
+    public void deleteUserinfo(String username) {
+
+        redisUtils.delete(username + Key_Userinfo);
+    }
+
     public void updateTokenExpire(String token) {
 
         redisUtils.expire(token + Key_Userinfo, token_timeout, TimeUnit.MINUTES);

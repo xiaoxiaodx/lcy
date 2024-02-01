@@ -123,7 +123,7 @@ public class UserPromotionIncomeServiceImpl extends ServiceImpl<UserPromotionInc
                                 //一级用户的每一笔收益
                                 //团队管理奖励
                                 BigDecimal cr = promotionIncome.getAchievenmentReward() == null ? BigDecimal.valueOf(0) : promotionIncome.getAchievenmentReward();
-                                ti.setChievenmentReward(ti.getChievenmentReward().add(promotionIncome.getAchievenmentReward()));
+                                ti.setAchievenmentReward(ti.getAchievenmentReward().add(cr));
                                 //团队收益
                                 BigDecimal pr = promotionIncome.getPromotionReward() == null ? BigDecimal.valueOf(0) : promotionIncome.getPromotionReward();
                                 ti.setPromotionReward(ti.getPromotionReward()
@@ -131,20 +131,25 @@ public class UserPromotionIncomeServiceImpl extends ServiceImpl<UserPromotionInc
 
                                 //订单数量
                                 ti.setOrderCount(ti.getOrderCount() + 1);
-
+                                ti.setIncomeTime(promotionIncome.getCreateTime().toLocalDate());
 
                             });
-                    parent.setChievenmentReward(top.getChievenmentReward().add(ti.getChievenmentReward()));
-                    parent.setPromotionReward(top.getPromotionReward().add(ti.getPromotionReward()));
-                    parent.setOrderCount(top.getOrderCount() + ti.getOrderCount());
+                    parent.setAchievenmentReward(parent.getAchievenmentReward().add(ti.getAchievenmentReward()));
+                    parent.setPromotionReward(parent.getPromotionReward().add(ti.getPromotionReward()));
+                    parent.setOrderCount(parent.getOrderCount() + ti.getOrderCount());
 
-                    if (level == 1)
-                        top.getLevl1().add(ti);
-                    else if (level == 2)
-                        top.getLevl2().add(ti);
-                    else if (level == 3)
-                        top.getLevl3().add(ti);
+                    top.setAchievenmentReward(top.getAchievenmentReward().add(ti.getAchievenmentReward()));
+                    top.setPromotionReward(top.getPromotionReward().add(ti.getPromotionReward()));
+                    top.setOrderCount(top.getOrderCount() + ti.getOrderCount());
 
+                    if(ti.getPromotionReward().doubleValue()>0) {
+                        if (level == 1)
+                            top.getLevl1().add(ti);
+                        else if (level == 2)
+                            top.getLevl2().add(ti);
+                        else if (level == 3)
+                            top.getLevl3().add(ti);
+                    }
                     updateTeamLevelIncomeInfo(top, level + 1, ti, allUser, promotionEntities);
 
                 });

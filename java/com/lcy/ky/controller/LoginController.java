@@ -4,6 +4,7 @@ package com.lcy.ky.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.lcy.ky.entity.LoginUser;
+import com.lcy.ky.entity.RedisUserInfoEntity;
 import com.lcy.ky.entity.UserInfoEntity;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.response.ResponseInfo;
@@ -20,10 +21,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.constraints.NotBlank;
@@ -74,7 +72,7 @@ public class LoginController {
     public static final String REGEX_PASSWORD_STRENGTH_BASIC = "^(?![0-9]+$)(?![a-zA-Z]+$).{1,}$";
 
     //    @Pattern(regexp = "^(?:(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]))(?=^[^\\u4e00-\\u9fa5]{0,}$).{8,20}$", message = "密码过于简单有被盗风险，请保证密码大于8位，并且由大小写字母、数字，特殊符号组成")
-    @PostMapping("/regist")
+    @GetMapping("/regist")
     @ApiOperation("注册")
     @ApiImplicitParams({
             @ApiImplicitParam(value = "密码", name = "password", dataType = "Stirng", paramType = "query", required = true),
@@ -130,7 +128,7 @@ public class LoginController {
     }
 
 
-    @PostMapping("/modify")
+    @GetMapping("/modify")
     @ApiOperation("修改密码")
     @ApiImplicitParams({
             @ApiImplicitParam(value = "密码", name = "password", dataType = "Stirng", paramType = "query", required = true),
@@ -139,6 +137,7 @@ public class LoginController {
             @ApiImplicitParam(value = "手机号码", name = "phone", dataType = "Stirng", paramType = "query", required = true),
             @ApiImplicitParam(value = "身份证号", name = "idCard", dataType = "Stirng", paramType = "query", required = true)
     })
+    @Validated
     public ResponseInfo modify(
             @RequestParam("password") @NotBlank(message = "请输入密码")
             @Pattern(regexp = "^(?:(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]))(?=^[^\\u4e00-\\u9fa5]{0,}$).{8,20}$", message = "密码过于简单有被盗风险，请保证密码大于8位，并且由大小写字母、数字，特殊符号组成")
@@ -170,8 +169,6 @@ public class LoginController {
             return ResponseInfo.fail("姓名不一致");
 
 
-
-
         UserInfoEntity user = new UserInfoEntity();
         user.setId(userInfoEntity.getId());
         String passwordencode = bCryptPasswordEncoder.encode(password);
@@ -181,5 +178,7 @@ public class LoginController {
         return ResponseInfo.success(userInfoService.updateById(user));
 
     }
+
+
 
 }

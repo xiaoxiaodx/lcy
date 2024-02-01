@@ -21,6 +21,6 @@ public interface UserShareService extends IService<UserShareEntity> {
 
     int batchInsert(List<UserShareEntity> list);
 
-    List<UserInfoEntity> getUserProperty();
+
 
 }

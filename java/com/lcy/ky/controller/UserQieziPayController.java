@@ -9,10 +9,10 @@ import org.springframework.web.bind.annotation.RestController;
  * </p>
  *
  * @author dmj
- * @since 2024-01-23
+ * @since 2024-01-30
  */
 @RestController
-@RequestMapping("/userWithdrawalEntity")
-public class UserWithdrawalController {
+@RequestMapping("/userQieziPayEntity")
+public class UserQieziPayController {
 
 }

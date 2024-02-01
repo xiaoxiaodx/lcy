@@ -1,6 +1,7 @@
 package com.lcy.ky.run;
 
 
+import com.lcy.ky.service.schedule.ScheduleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitAdmin;
@@ -18,17 +19,14 @@ public class TerminalRun implements CommandLineRunner {
     private Logger log = LoggerFactory.getLogger(TerminalRun.class);
 
 
-    @Autowired
-    RabbitAdmin rabbitAdmin;
-//    @Autowired
-//    RabbitmqListen rabbitmqListen;
 
+    @Autowired
+    ScheduleService service;
     @Override
     public void run(String... args) throws Exception {
 
         log.info("-------->>>>>>>>run");
-        //createQueue();
-//        addListen();
+//        service.cycleSettlement();
     }
 
 }

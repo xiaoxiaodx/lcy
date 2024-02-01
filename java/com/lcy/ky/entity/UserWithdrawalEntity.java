@@ -60,7 +60,7 @@ public class UserWithdrawalEntity implements Serializable {
     @TableField("status")
     private String status;
 
-    @ApiModelProperty(value = "购买时间",hidden = true)
+    @ApiModelProperty(value = "提现时间",hidden = true)
     @TableField("withdrawal_time")
     private LocalDateTime withdrawalTime;
 

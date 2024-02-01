@@ -1,5 +1,6 @@
 package com.lcy.ky.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lcy.ky.config.MyLogger;
 import com.lcy.ky.entity.*;
@@ -122,7 +123,7 @@ public class JbjController {
         userJbjIncome.setIncome(jbjEntity.getCyclePayment().negate());
         jbjIncomeService.save(userJbjIncome);
 
-        MyLogger.payLogger().info("缴费成功");
+        MyLogger.payLogger().info("健宝家缴费成功");
 
         rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
         rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userJbjIncome);
@@ -177,13 +178,33 @@ public class JbjController {
             //购买时间
             LocalDateTime statT = payrecord.get(0).getIncomeTime();
             //最小缴费时间,
-            LocalDateTime minT = statT.plusMonths( payrecord.size()).plusDays(1);
-            LocalDateTime maxT = statT.plusMonths((payrecord.size()+1));
+            LocalDateTime minT = statT.plusMonths(payrecord.size()).plusDays(1);
+            LocalDateTime maxT = statT.plusMonths((payrecord.size() + 1));
             return ResponseInfo.success(new DateRange(minT.toLocalDate(), maxT.toLocalDate()));
 
         } else
             return ResponseInfo.fail("已缴费完成");
 
-
     }
+
+
+    @PostMapping("/info")
+    @ApiOperation("健宝家信息")
+    public ResponseInfo<JbjEntity> info(HttpServletRequest request) {
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+        QueryWrapper queryWrapper = new QueryWrapper();
+
+        JbjEntity jbjEntity = jbjService.getOne(queryWrapper);
+        return ResponseInfo.success(jbjEntity);
+    }
+
+
 }

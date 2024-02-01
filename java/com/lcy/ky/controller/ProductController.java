@@ -21,6 +21,7 @@ import javax.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import static com.lcy.ky.rabbitmq.RabbitmqListen.Rabbit_CashSettlementRouteKey;
 import static com.lcy.ky.rabbitmq.RabbitmqListen.Rabbit_ExchangeName;
@@ -67,11 +68,25 @@ public class ProductController {
     @ApiOperation("村网建设列表")
     public ResponseInfo<List<ProductEntity>> villageList() {
 
-        return ResponseInfo.success(productService.list(Wrappers.<ProductEntity>query().eq("type", 2).orderByAsc("price")));
+        List<ProductEntity> productEntities = productService.list(Wrappers.<ProductEntity>query().eq("type", 2).orderByAsc("price"));
+        List<ProductCycleRewardRuleEntity> rules = ruleService.list();
+
+        List<ProductEntity> res = productEntities.stream().map(item -> {
+            List<ProductCycleRewardRuleEntity> rulesres = rules.stream().filter(item1 ->
+                    item1.getProductId().intValue() == item.getId().intValue()
+            ).collect(Collectors.toList());
+
+            if(rulesres != null && rulesres.size()>0)
+                item.setRules(rulesres);
+            return item;
+        }).collect(Collectors.toList());
+
+        return ResponseInfo.success(res);
+
     }
 
 
-    @PostMapping("/productRule")
+    @GetMapping("/productRule")
     @ApiOperation("产品奖励规则(村网建设才有)")
     @ApiImplicitParams({
             @ApiImplicitParam(value = "产品", name = "productId", dataType = "Integer", paramType = "query", required = true)})

@@ -15,5 +15,5 @@ import java.util.List;
  * @since 2024-01-16
  */
 public interface UserShareIncomeService extends IService<UserShareIncomeEntity> {
-    public int batchInsert(List<UserShareIncomeEntity> incomes);
+
 }

@@ -7,6 +7,7 @@ import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModel;
@@ -41,6 +42,11 @@ public class UserPromotionIncomeEntity implements Serializable {
     @TableField("cost_user_name")
     private String costUserName;
 
+
+//    static final int Cost_Type_Product = 1;
+//    static final int Cost_Type_Share = 2;
+//    static final int Cost_Type_Card = 3;
+//    static final int Cost_Type_Jbj = 4;
     @ApiModelProperty("消费类型")
     @TableField("cost_type")
     private Integer costType;
@@ -62,11 +68,11 @@ public class UserPromotionIncomeEntity implements Serializable {
     private String incomeUserName;
 
     @ApiModelProperty("团队业绩")
-    @TableField("user_team_chievement")
+    @TableField("user_team_achievement")
     private BigDecimal userTeamAchievement;
 
     @ApiModelProperty("团队管理奖")
-    @TableField("chievenment_reward")
+    @TableField("achievenment_reward")
     private BigDecimal achievenmentReward;
 
     @ApiModelProperty("几级用户产生奖励")
@@ -80,6 +86,11 @@ public class UserPromotionIncomeEntity implements Serializable {
     @ApiModelProperty("推广奖励")
     @TableField("promotion_reward")
     private BigDecimal promotionReward;
+
+
+    @ApiModelProperty("推广奖励")
+    @TableField("create_time")
+    private LocalDateTime createTime;
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")

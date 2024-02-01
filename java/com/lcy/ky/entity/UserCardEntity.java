@@ -28,7 +28,7 @@ import lombok.Setter;
  */
 @Getter
 @Setter
-@TableName("ky_card_sale_record")
+@TableName("ky_user_card")
 @ApiModel(value = "UserCardEntity对象", description = "产品：卡")
 public class UserCardEntity implements Serializable {
 
@@ -73,6 +73,7 @@ public class UserCardEntity implements Serializable {
     private LocalDateTime preIncomeTime;
 
     @ApiModelProperty(value = "卡",hidden = true)
+    @TableField(exist = false)
     private CardEntity cardEntity;
 
 

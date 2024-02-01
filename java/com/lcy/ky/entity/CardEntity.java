@@ -41,8 +41,8 @@ public class CardEntity implements Serializable {
     private String name;
 
 
-    @ApiModelProperty("卡名称、类型")
-    @TableField("图片路径")
+    @ApiModelProperty("图片路径")
+    @TableField("img_path")
     @NonNull
     private String imgPath;
 
@@ -54,10 +54,14 @@ public class CardEntity implements Serializable {
     @TableField("cycle_time")
     private Integer cycleTime;
 
+    @ApiModelProperty("总奖金")
+    @TableField("total_reward")
+    private BigDecimal totalReward;
+
     @ApiModelProperty("激活时间")
-    @TableField("avtice_time")
+    @TableField("active_time")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime avticeTime;
+    private LocalDateTime activeTime;
 
     @ApiModelProperty(value = "卡规则",hidden = true)
     @TableField(exist = false)

@@ -4,7 +4,10 @@ import com.lcy.ky.entity.UserJbjIncomeEntity;
 import com.lcy.ky.mapper.UserJbjIncomeMapper;
 import com.lcy.ky.service.UserJbjIncomeService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * <p>
@@ -17,4 +20,10 @@ import org.springframework.stereotype.Service;
 @Service
 public class JbjRecordServiceImpl extends ServiceImpl<UserJbjIncomeMapper, UserJbjIncomeEntity> implements UserJbjIncomeService {
 
+    @Autowired
+    UserJbjIncomeMapper userJbjIncomeMapper;
+    @Override
+    public int batchInsert(List<UserJbjIncomeEntity> list) {
+        return userJbjIncomeMapper.batchInsert(list);
+    }
 }

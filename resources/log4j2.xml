@@ -5,10 +5,10 @@
     <!--变量配置-->
     <Properties>
         <!--应用名称-->
-        <property name="APP_NAME">performance</property>
+        <property name="APP_NAME">ky</property>
         <!--日志存放路径-->
 <!--        <property name="LOG_PATH">E:\performanceLog</property>-->
-        <property name="LOG_PATH">/home/performanceLog</property>
+        <property name="LOG_PATH">/usr/local/ky/log</property>
         <!--日志备份路径-->
         <property name="LOG_BACKUP_PATH">${LOG_PATH}/backup</property>
         <!--日志输出格式-控制台-->
@@ -59,7 +59,7 @@
         </RollingFile>
 
         <!--注册日志-->
-        <RollingFile name="Regist" fileName="${LOG_PATH}/${APP_NAME}-regist.log" filePattern="${LOG_BACKUP_PATH}/$${date:yyyy-MM}/%d{yyyy-MM-dd}_regist_%i.log.zip">
+        <RollingFile name="Qiezi" fileName="${LOG_PATH}/${APP_NAME}-qiezi.log" filePattern="${LOG_BACKUP_PATH}/$${date:yyyy-MM}/%d{yyyy-MM-dd}_qiezi_%i.log.zip">
             <PatternLayout pattern="${PATTERN_FILE}"/>
             <ThresholdFilter level="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
             <Policies>
@@ -84,12 +84,12 @@
         2. root配置日志的根节点
         -->
 
-        <logger name="com.dmj.performancetest" level="info" additivity="true">
+        <logger name="com.lcy.ky" level="info" additivity="true">
             <AppenderRef ref="RollingFile"/>
             <AppenderRef ref="RollingFileError"/>
         </logger>
-        <logger name="com.dmj.performancetest.redis.RedisGoods" level="info" additivity="true">
-            <AppenderRef ref="Regist"/>
+        <logger name="com.lcy.ky.entity.log.Qiezi" level="info" additivity="true">
+            <AppenderRef ref="Qiezi"/>
         </logger>
         <root level="info">
             <AppenderRef ref="Console"/>

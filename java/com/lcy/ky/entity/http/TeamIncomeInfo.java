@@ -1,11 +1,13 @@
 package com.lcy.ky.entity.http;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 @Data
@@ -26,11 +28,15 @@ public class TeamIncomeInfo implements Serializable {
     BigDecimal promotionReward = BigDecimal.valueOf(0);
 
     @ApiModelProperty("业绩奖励")
-    BigDecimal chievenmentReward = BigDecimal.valueOf(0);
+    BigDecimal achievenmentReward = BigDecimal.valueOf(0);
 
     @ApiModelProperty("推广人数")
     Integer invitationCount = 0;
 
+
+    @ApiModelProperty("时间")
+    @JsonFormat(pattern = "yyyy-MM-dd")
+    LocalDate incomeTime;
 
     @ApiModelProperty("订单数量")
     Integer orderCount = 0;

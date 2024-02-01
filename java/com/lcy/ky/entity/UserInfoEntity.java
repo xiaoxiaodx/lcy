@@ -11,6 +11,10 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.databind.annotation.JsonDeserialize;
+import com.fasterxml.jackson.databind.annotation.JsonSerialize;
+import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
+import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
@@ -47,6 +51,11 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @TableField("password")
     private String password;
 
+
+    @TableField("pay_password")
+    private String payPassword;
+
+
     @ApiModelProperty("角色")
     @TableField("role")
     private String role;
@@ -68,8 +77,16 @@ public class UserInfoEntity implements Serializable,UserDetails {
     private String idCard;
 
     @TableField("bank_card_number")
-    @ApiModelProperty("银行卡")
+    @ApiModelProperty("银行卡号")
     private String bankCardNumber;
+
+    @TableField("bank_name")
+    @ApiModelProperty("银行名")
+    private String bankName;
+
+    @TableField("bank_addr")
+    @ApiModelProperty("银行开户地")
+    private String bankAddr;
 
     @TableField("phone")
     @ApiModelProperty("手机号")
@@ -99,6 +116,9 @@ public class UserInfoEntity implements Serializable,UserDetails {
 
     @ApiModelProperty("jbj下一个收益时间")
     @TableField("jbj_next_income_time")
+    @JsonDeserialize(using = LocalDateTimeDeserializer.class)		// 反序列化
+    @JsonSerialize(using = LocalDateTimeSerializer.class)		// 序列化
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime jbjNextIncomeTime;
 
     @ApiModelProperty("卡收益")

@@ -71,9 +71,8 @@ public class ProductEntity implements Serializable {
     @TableField("return_cycle")
     private Integer returnCycle;
 
-    @ApiModelProperty(value = "收益规则",hidden = true)
+    @ApiModelProperty(value = "收益规则")
     @TableField(exist = false)
-    @JsonIgnore
     private List<ProductCycleRewardRuleEntity> rules;
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)

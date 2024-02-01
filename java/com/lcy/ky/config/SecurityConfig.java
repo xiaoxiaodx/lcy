@@ -23,14 +23,6 @@ import javax.annotation.Resource;
 public class SecurityConfig {
 
 
-    /**
-     * 配置白名单
-     */
-    private static final String[] URL_WHITELIST = {
-            "/css/**", "/js/**", "/index.html",
-            "/img/**", "/fonts/**", "/favicon.ico", "/verifyCode", "/regist", "/modify",
-            "/doc.html", "/swagger-ui.html", "/webjars/**", "/swagger-resources/**", "/v2/**"
-    };
     @Resource
     private AuthenticationConfiguration authenticationConfiguration;
 
@@ -103,8 +95,8 @@ public class SecurityConfig {
 
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
-        return (web) -> web.ignoring().antMatchers("/css/**", "/js/**", "/index.html",
-                "/img/**", "/fonts/**", "/favicon.ico", "/verifyCode","/regist","/modify",
+        return (web) -> web.ignoring().antMatchers("/css/**", "/js/**", "/index.html","/image/info",
+                "/img/**", "/fonts/**", "/favicon.ico", "/verifyCode","/regist","/modify","/pay_res","/replacepay_res",
                 "/doc.html", "/swagger-ui.html", "/webjars/**", "/swagger-resources/**", "/v2/**");
     }
 

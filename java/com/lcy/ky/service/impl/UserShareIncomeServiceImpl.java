@@ -22,8 +22,5 @@ public class UserShareIncomeServiceImpl extends ServiceImpl<UserShareIncomeMappe
 
 
 
-    @Override
-    public int batchInsert(List<UserShareIncomeEntity> incomes) {
-        return 0;
-    }
+
 }

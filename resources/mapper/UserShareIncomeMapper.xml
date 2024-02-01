@@ -4,16 +4,16 @@
 
 
 
-    <insert id="batchInsert" parameterType="java.util.List">
-        insert into ky_user_share_income
-        (user_share_id,
-        income)
-        VALUES
-        <foreach collection="incoms" item="income" separator=",">
-            (
-            #{income.userShareId},
-            #{income.income})
-        </foreach>
-    </insert>
+<!--    <insert id="batchInsert" parameterType="java.util.List">-->
+<!--        insert into ky_user_share_income-->
+<!--        (user_share_id,-->
+<!--        income)-->
+<!--        VALUES-->
+<!--        <foreach collection="incomes" item="income" separator=",">-->
+<!--            (-->
+<!--            #{income.userShareId},-->
+<!--            #{income.income})-->
+<!--        </foreach>-->
+<!--    </insert>-->
 
 </mapper>
