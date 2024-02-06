@@ -42,7 +42,6 @@ import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
 import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.Cash_Income_Type_Team;
 
 
-
 @Data
 @Service
 public class QieziPay {
@@ -72,7 +71,10 @@ public class QieziPay {
             String name,
             String phone,
             Integer tamount,//金额（元）
-            String twayCode) {
+            String twayCode,
+            Integer purchaseProductType,//购买产品直接支付才有的2个参数
+            Integer purchaseProductId,
+            String purchaseProductName) {
 
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -80,7 +82,7 @@ public class QieziPay {
         HttpHeaders headers = new HttpHeaders();
         QieziPayParEntity qieziPayParEntity = new QieziPayParEntity();
         qieziPayParEntity.setOutTradeNo(tn);
-        qieziPayParEntity.setAmount(tamount*100);//元转分  *100
+        qieziPayParEntity.setAmount(tamount * 100);//元转分  *100
         qieziPayParEntity.setWayCode(twayCode);
 
         String baseStr = "amount=" + qieziPayParEntity.getAmount()
@@ -116,7 +118,12 @@ public class QieziPay {
         userQieziPayEntity.setMoney(BigDecimal.valueOf(qieziPayParEntity.getAmount()));
         userQieziPayEntity.setPhone(phone);
         userQieziPayEntity.setName(name);
+        userQieziPayEntity.setTransactionType(3);
+        userQieziPayEntity.setPurchaseProductType(purchaseProductType);
+        userQieziPayEntity.setPurchaseProductId(purchaseProductId);
+        userQieziPayEntity.setPurchaseProductName(purchaseProductName);
 
+        String msg = "";
         if (json.getInteger("code") == 200) {
 
             JSONObject dataJson = json.getJSONObject("data");
@@ -124,26 +131,15 @@ public class QieziPay {
 
                 userQieziPayEntity.setTransactionType(1);
                 userQieziPayEntity.setStatus(2);
-                userQieziPayEntity.setRemark("充值中");
+                userQieziPayEntity.setRemark("正在支付");
 
                 userQieziPayService.save(userQieziPayEntity);
 
-                //支付成功
-//                MessagePostProcessor processor = new MessagePostProcessor() {
-//                    @Override
-//                    public Message postProcessMessage(Message message) throws AmqpException {
-//                        message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
-//                        message.getMessageProperties().setHeader("x-delay", 360 * 1000L);//6分钟
-//                        //message.getMessageProperties().setDelay(10000);
-//                        return message;
-//                    }
-//                };
-//                //支付结果监测
-//                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//                rabbitTemplate.convertAndSend(Rabbit_Delay_Exchange_Name, RabbitmqListen.Rabbit_QieziChecktRouteKey,userQieziPayEntity, processor);
-
                 return ResponseInfo.success(new QieziPayResEntity(dataJson.getString("payUrl")));
             }
+
+        } else {
+            msg = json.getString("msg");
         }
 
 
@@ -152,7 +148,7 @@ public class QieziPay {
         userQieziPayEntity.setRemark("发起充值失败");
         userQieziPayService.save(userQieziPayEntity);
 
-        return ResponseInfo.fail("充值失败");
+        return ResponseInfo.fail(msg);
     }
 
 
@@ -165,7 +161,6 @@ public class QieziPay {
 
         DecimalFormat df = new DecimalFormat("#0.00");
         String moneystr = df.format(money);
-
 
 
         QieziReplacePayParEntity rp = new QieziReplacePayParEntity();
@@ -199,7 +194,7 @@ public class QieziPay {
         params.add("bankName", rp.getBankName());
         params.add("orderAmt", rp.getOrderAmt());
         params.add("payId", rp.getPayId());
-        params.add("notifyURL",rp.getNotifyURL());
+        params.add("notifyURL", rp.getNotifyURL());
         params.add("sign", rp.getSign());
 
 
@@ -209,11 +204,10 @@ public class QieziPay {
         ResponseEntity<String> response = restTemplate.exchange(replacePayUrl, HttpMethod.POST, requestEntity, String.class);
 
 
-        String requestpar = "发起代付---> 订单:" + rp.getAppOrderNo() + "  签名:" + rp.getSign() + "  金额:" + rp.getOrderAmt()+ "  回调地址:" + rp.getNotifyURL() + " 返回:" + response.getBody();
+        String requestpar = "发起代付---> 订单:" + rp.getAppOrderNo() + "  签名:" + rp.getSign() + "  金额:" + rp.getOrderAmt() + "  回调地址:" + rp.getNotifyURL() + " 返回:" + response.getBody();
 
 
-
-        logger.info("发起代付---> 原始串:" +string1);
+        logger.info("发起代付---> 原始串:" + string1);
         logger.info(requestpar);
 
         String res = response.getBody();
@@ -232,8 +226,8 @@ public class QieziPay {
             userQieziPayService.save(userQieziPayEntity);
 
             //现金要减少，如果通知失败 要恢复这笔现金
-            redissonLock.payUserCash(Integer.valueOf(userid),money);
-            logger.info("redis中减少的现金金额:" +money);
+            redissonLock.payUserCash(Integer.valueOf(userid), money);
+            logger.info("redis中减少的现金金额:" + money);
             //rabbit  代付结果检测
 //            MessagePostProcessor processor = new MessagePostProcessor() {
 //                @Override

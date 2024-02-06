@@ -1,6 +1,6 @@
 package com.lcy.ky.service;
 
-import com.lcy.ky.entity.PromotionEntity;
+
 import com.lcy.ky.entity.UserPromotionIncomeEntity;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lcy.ky.entity.http.TeamIncomeInfo;

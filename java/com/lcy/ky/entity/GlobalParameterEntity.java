@@ -71,6 +71,11 @@ public class GlobalParameterEntity implements Serializable {
     @TableField("sign_in_cycle_additional_reward")
     private BigDecimal signInCycleAdditionalReward;
 
+    @ApiModelProperty("下载路径")
+    @TableField("download_url")
+    private String downloadUrl;
+
+
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")
     @TableLogic

@@ -7,11 +7,15 @@ import java.math.BigDecimal;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.lcy.ky.valid.ValidtorGroup;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.NonNull;
 import lombok.Setter;
+
+import javax.validation.constraints.NotBlank;
+import javax.validation.constraints.NotNull;
 
 /**
  * <p>
@@ -30,7 +34,7 @@ public class ProductEntity implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @TableId(value = "id", type = IdType.AUTO)
-    @NonNull
+    @NotNull(message = "id不能为空",groups = ValidtorGroup.purchase.class)
     private Integer id;
 
     @ApiModelProperty("1:新能源(到期返本) 2:村网(一直有奖励)")
@@ -45,13 +49,14 @@ public class ProductEntity implements Serializable {
 
     @ApiModelProperty("产品名")
     @TableField("name")
-    @NonNull
+    @NotNull(message = "产品名不能为空",groups = ValidtorGroup.purchase.class)
     private String name;
 
-    @ApiModelProperty("价格")
+    @ApiModelProperty(value = "价格",required = true)
     @TableField("price")
-    @NonNull
+    @NotNull(message = "价格不能为空",groups = ValidtorGroup.purchase.class)
     private BigDecimal price;
+
 
     @ApiModelProperty("开发状态")
     @TableField("openness_status")
@@ -71,6 +76,11 @@ public class ProductEntity implements Serializable {
     @TableField("return_cycle")
     private Integer returnCycle;
 
+    @ApiModelProperty("支付方式,微信(wx) 支付宝(zfb) 银行卡(yhk) 余额(ye)")
+    @NotNull(message = "支付方式不能为空",groups = ValidtorGroup.purchase.class)
+    @TableField(exist = false)
+    private String payType;
+
     @ApiModelProperty(value = "收益规则")
     @TableField(exist = false)
     private List<ProductCycleRewardRuleEntity> rules;
@@ -80,4 +90,5 @@ public class ProductEntity implements Serializable {
     @TableLogic
     @JsonIgnore
     private Byte deleteFlag;
+
 }

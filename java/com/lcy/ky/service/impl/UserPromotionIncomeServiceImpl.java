@@ -1,11 +1,9 @@
 package com.lcy.ky.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.lcy.ky.entity.PromotionEntity;
 import com.lcy.ky.entity.UserInfoEntity;
 import com.lcy.ky.entity.UserPromotionIncomeEntity;
 import com.lcy.ky.entity.http.TeamIncomeInfo;
-import com.lcy.ky.mapper.PromotionMapper;
 import com.lcy.ky.mapper.UserPromotionIncomeMapper;
 import com.lcy.ky.service.UserInfoService;
 import com.lcy.ky.service.UserPromotionIncomeService;

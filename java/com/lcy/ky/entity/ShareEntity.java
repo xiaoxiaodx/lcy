@@ -33,27 +33,32 @@ public class ShareEntity implements Serializable {
     private static final long serialVersionUID = 1L;
 
     @TableId(value = "id", type = IdType.AUTO)
-    @NotBlank(message = "id不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
+    @NotNull(message = "id不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
     private Integer id;
 
     @TableField("price")
-    @NotBlank(message = "价格不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
+    @NotNull(message = "价格不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
     private BigDecimal price;
 
     @ApiModelProperty("原始股数量")
     @TableField("initial_share_count")
-    @NotBlank(message = "原始股数量不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
+    @NotNull(message = "原始股数量不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
     private Integer initialShareCount;
 
     @ApiModelProperty("上市股份数量")
     @TableField("ipo_count")
-    @NotBlank(message = "上市股数量不能为空",groups={ValidtorGroup.insert.class})
+    @NotNull(message = "上市股数量不能为空",groups={ValidtorGroup.insert.class,ValidtorGroup.purchase.class})
     private Integer ipoCount;
 
     @ApiModelProperty("日分红")
     @TableField("daily_dividends")
-    @NotBlank(message = "日分红不能为空",groups={ValidtorGroup.insert.class})
+    @NotNull(message = "日分红不能为空",groups={ValidtorGroup.insert.class})
     private BigDecimal dailyDividends;
+
+    @ApiModelProperty("支付方式,微信(wx) 支付宝(zfb) 银行卡(yhk) 余额(ye)")
+    @NotBlank(message = "支付方式不能为空")
+    @TableField(exist = false)
+    private String payType;
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")

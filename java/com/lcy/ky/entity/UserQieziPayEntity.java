@@ -63,7 +63,7 @@ public class UserQieziPayEntity implements Serializable {
     @JsonIgnore
     private String orderNo;
 
-    @ApiModelProperty(value = "1代表充值 2代表提现",hidden = true)
+    @ApiModelProperty(value = "1代表充值 2代表提现 3代表购买产品",hidden = true)
     @TableField("transaction_type")
     @JsonIgnore
     private Integer transactionType;
@@ -77,6 +77,18 @@ public class UserQieziPayEntity implements Serializable {
     @ApiModelProperty(value = "0：失败 1：成功 2：正在处理 3：处理超时,4:处理失败")
     @TableField("status")
     private Integer status;
+
+    @ApiModelProperty(value = "购买的产品类型：0无,1产品，2原始股，3卡，4健宝家")
+    @TableField("purchase_product_type")
+    Integer purchaseProductType;
+
+    @ApiModelProperty(value = "购买的产品id")
+    @TableField("purchase_product_id")
+    Integer purchaseProductId;
+
+    @ApiModelProperty(value = "购买的产品名称")
+    @TableField("purchase_product_name")
+    String purchaseProductName;
 
     @ApiModelProperty("备注信息")
     @TableField("remark")

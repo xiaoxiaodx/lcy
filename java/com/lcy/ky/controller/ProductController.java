@@ -1,12 +1,20 @@
 package com.lcy.ky.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lcy.ky.entity.*;
+import com.lcy.ky.pay.QieziPay;
+import com.lcy.ky.pay.QieziPayResEntity;
+import com.lcy.ky.rabbitmq.UserCostMsg;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.ProductCycleRewardRuleService;
 import com.lcy.ky.service.ProductService;
+import com.lcy.ky.service.UserProductService;
+import com.lcy.ky.service.UserQieziPayService;
+import com.lcy.ky.utils.AccessLimit;
+import com.lcy.ky.valid.ValidtorGroup;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -15,6 +23,7 @@ import org.redisson.RedissonLock;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
@@ -56,6 +65,14 @@ public class ProductController {
     @Autowired
     RabbitTemplate rabbitTemplate;
 
+    @Autowired
+    UserQieziPayService qieziPayService;
+    @Autowired
+    QieziPay qieziPay;
+
+    @Autowired
+    UserProductService userProductService;
+
     @PostMapping("/newEnergylist")
     @ApiOperation("新能源列表")
     public ResponseInfo<List<ProductEntity>> newEnergylist() {
@@ -85,7 +102,6 @@ public class ProductController {
 
     }
 
-
     @GetMapping("/productRule")
     @ApiOperation("产品奖励规则(村网建设才有)")
     @ApiImplicitParams({
@@ -96,11 +112,10 @@ public class ProductController {
         return ResponseInfo.success(ruleService.list(Wrappers.<ProductCycleRewardRuleEntity>query().eq("product_id", productId).orderByAsc("cycle_index")));
     }
 
-
     @PostMapping("/purchase")
     @ApiOperation("购买产品,前端控制访问速度")
-    public ResponseInfo purchase(HttpServletRequest request, @RequestBody ProductEntity product) {
-
+    @AccessLimit(apiCycle = 5)
+    public ResponseInfo purchase(HttpServletRequest request,@Validated(ValidtorGroup.purchase.class) @RequestBody ProductEntity product) {
 
         String token = request.getHeader("token");
 
@@ -109,30 +124,43 @@ public class ProductController {
         if (loginusr == null)
             return ResponseInfo.fail("用户不存在");
 
+
+
+
+
+
+
         BigDecimal price = product.getPrice();
+        String wayCode = product.getPayType();
 
-        int status = mRedissonLock.payUserCash(loginusr.getId(), price);
+        UserProductEntity userProductEntity = new UserProductEntity();
+        userProductEntity.setProductId(product.getId());
+        userProductEntity.setUserId(loginusr.getId());
+        userProductEntity.setPurchaseStatus((byte) 1);
+        userProductEntity.setPrice(price);
+        userProductEntity.setPurchaseTime(LocalDateTime.now());
+        userProductEntity.setName(product.getName());
 
-        if (status == 1) return ResponseInfo.fail("余额不足");
-        if (status == -1) return ResponseInfo.fail("网络繁忙");
+        if (wayCode.compareTo("ye") == 0) {
 
+            int status = mRedissonLock.payUserCash(loginusr.getId(), price);
 
-        UserProductEntity productEntity = new UserProductEntity();
-        productEntity.setProductId(product.getId());
-        productEntity.setUserId(loginusr.getId());
-        productEntity.setPurchaseStatus((byte) 1);
-        productEntity.setPrice(price);
-        productEntity.setPurchaseTime(LocalDateTime.now());
-        productEntity.setName(product.getName());
-//      userCardService.saveOrUpdate(userCardEntity);
-
-
-        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, productEntity);
-        return ResponseInfo.success("已提交购买申请!");
+            if (status == 1) return ResponseInfo.fail("余额不足");
+            if (status == -1) return ResponseInfo.fail("网络繁忙");
 
 
+            userProductService.save(userProductEntity);
+            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userProductEntity);
+
+            return ResponseInfo.success(new QieziPayResEntity(""));
+        } else {
+            userProductService.save(userProductEntity);
+            return qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), price.intValue(), wayCode,
+                    UserCostMsg.Cost_Type_Card,
+                    product.getId(),
+                    product.getName());
+
+        }
     }
-
-
 }

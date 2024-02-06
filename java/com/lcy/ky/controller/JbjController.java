@@ -5,22 +5,25 @@ import com.baomidou.mybatisplus.core.toolkit.Wrappers;
 import com.lcy.ky.config.MyLogger;
 import com.lcy.ky.entity.*;
 import com.lcy.ky.entity.http.DateRange;
+import com.lcy.ky.pay.QieziPay;
+import com.lcy.ky.rabbitmq.UserCostMsg;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.JbjService;
 import com.lcy.ky.service.UserJbjIncomeService;
+import com.lcy.ky.service.UserQieziPayService;
+import com.lcy.ky.utils.AccessLimit;
 import io.swagger.annotations.Api;
+import io.swagger.annotations.ApiImplicitParam;
+import io.swagger.annotations.ApiImplicitParams;
 import io.swagger.annotations.ApiOperation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import javax.servlet.http.HttpServletRequest;
 import java.io.IOException;
@@ -59,12 +62,22 @@ public class JbjController {
     @Autowired
     RabbitTemplate rabbitTemplate;
 
+    @Autowired
+    QieziPay qieziPay;
+
+    @Autowired
+    UserQieziPayService qieziPayService;
 
     Logger logger = LoggerFactory.getLogger("");
 
     @PostMapping("/pay")
     @ApiOperation("缴费")
-    public ResponseInfo pay(HttpServletRequest request) {
+    @AccessLimit(apiCycle = 5)
+    //"支付方式,微信(wx) 支付宝(zfb) 银行卡(yhk) 余额(ye)"
+    @ApiImplicitParams({
+            @ApiImplicitParam(value = "支付参数,微信(wx) 支付宝(zfb) 银行卡(yhk) 余额(ye)", name = "wayCode", dataType = "String", paramType = "query", required = true)
+    })
+    public ResponseInfo pay(HttpServletRequest request, @RequestParam("wayCode") String wayCode) {
 
 
         String token = request.getHeader("token");
@@ -73,6 +86,16 @@ public class JbjController {
 
         if (loginusr == null)
             return ResponseInfo.fail("用户不存在");
+
+//        QueryWrapper queryWrapper = new QueryWrapper();
+//        queryWrapper.eq("user_id", loginusr.getId());
+//        queryWrapper.eq("status", 2);
+//        queryWrapper.eq("purchase_product_type",UserCostMsg.Cost_Type_Jbj);
+//        UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
+//        if(qieziPayEntity != null)
+//            return ResponseInfo.fail("为保证资金安全,请完成上一笔支付!");
+
+
         JbjEntity jbjEntity = jbjService.getOne(Wrappers.<JbjEntity>query().eq("id", 1));
 
         List<UserJbjIncomeEntity> payrecord = jbjIncomeService.list(Wrappers.<UserJbjIncomeEntity>query()
@@ -84,8 +107,8 @@ public class JbjController {
 
         String logbase = "用户:" + loginusr.getName() + "-" + loginusr.getUsername() + " 健宝家缴费";
 
-
         MyLogger.payLogger().info(logbase);
+
         //第一次交
         if (payrecord != null && payrecord.size() != 0 && payrecord.size() < 3) {//记录小于3条
 
@@ -105,30 +128,22 @@ public class JbjController {
         }
 
 
-        int status = mRedissonLock.payUserCash(loginusr.getId(), jbjEntity.getCyclePayment());
-        if (status == 1) {
-            MyLogger.payLogger().info("缴费失败--->余额不足");
-            return ResponseInfo.fail("余额不足");
+        if (wayCode.compareTo("ye") == 0) {
+
+            int status = mRedissonLock.payUserCash(loginusr.getId(), jbjEntity.getCyclePayment());
+
+            if (status == 1) return ResponseInfo.fail("余额不足");
+            if (status == -1) return ResponseInfo.fail("网络繁忙");
+
+            return jbjService.pay(loginusr.getId(), jbjEntity.getId(), jbjEntity.getCyclePayment());
+        } else {
+
+            return qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), jbjEntity.getCyclePayment().intValue(), wayCode,
+                    UserCostMsg.Cost_Type_Jbj,
+                    jbjEntity.getId(),
+                    "健宝家");
+
         }
-
-        if (status == -1) {
-            MyLogger.payLogger().info("缴费失败--->网络繁忙");
-            return ResponseInfo.fail("网络繁忙");
-        }
-
-        UserJbjIncomeEntity userJbjIncome = new UserJbjIncomeEntity();
-        userJbjIncome.setUserId(loginusr.getId());
-        userJbjIncome.setIncomeTime(LocalDateTime.now());
-        userJbjIncome.setJbjId(jbjEntity.getId());
-        userJbjIncome.setIncome(jbjEntity.getCyclePayment().negate());
-        jbjIncomeService.save(userJbjIncome);
-
-        MyLogger.payLogger().info("健宝家缴费成功");
-
-        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userJbjIncome);
-
-        return ResponseInfo.success("已提交缴费申请!");
     }
 
 

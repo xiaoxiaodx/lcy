@@ -2,6 +2,9 @@ package com.lcy.ky.service;
 
 import com.lcy.ky.entity.ShareEntity;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.lcy.ky.response.ResponseInfo;
+
+import java.math.BigDecimal;
 
 /**
  * <p>
@@ -12,5 +15,5 @@ import com.baomidou.mybatisplus.extension.service.IService;
  * @since 2024-01-11
  */
 public interface ShareService extends IService<ShareEntity> {
-
+    ResponseInfo purchaseShare(Integer userid, Integer shareId, BigDecimal price, ShareEntity shareEntity);
 }

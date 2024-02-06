@@ -66,6 +66,9 @@ public class UserInfoController {
     UserInfoService userInfoService;
 
     @Autowired
+    GlobalParameterService globalParameterService;
+
+    @Autowired
     UserPromotionIncomeService userPromotionIncomeService;
 
     @Autowired
@@ -155,9 +158,9 @@ public class UserInfoController {
 
         BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder();
 
-        if (!bCryptPasswordEncoder.matches(userBankCardEntity.getPayPassword(), userInfo.getPayPassword())) {
-            return ResponseInfo.fail("支付密码错误");
-        }
+//        if (!bCryptPasswordEncoder.matches(userBankCardEntity.getPayPassword(), userInfo.getPayPassword())) {
+//            return ResponseInfo.fail("支付密码错误");
+//        }
 
         queryWrapper = new QueryWrapper();
         queryWrapper.eq("user_id", loginusr.getId());
@@ -189,6 +192,7 @@ public class UserInfoController {
 
         QueryWrapper queryWrapper = new QueryWrapper();
         queryWrapper.eq("id", id);
+        queryWrapper.eq("user_id",loginusr.getId());
         UserBankCardEntity bankCardEntity = userBankCardService.getOne(queryWrapper);
 
         if (bankCardEntity == null)
@@ -204,7 +208,6 @@ public class UserInfoController {
         userInfoService.saveOrUpdate(userInfoEntity);
         return ResponseInfo.success();
     }
-
 
     @GetMapping("/deleteBankCard")
     @ApiOperation("删除银行卡")
@@ -225,7 +228,6 @@ public class UserInfoController {
         return ResponseInfo.success();
     }
 
-
     @PostMapping("/withdrawal")
     @ApiOperation("提现")
     public ResponseInfo withdrawal(HttpServletRequest request,
@@ -236,7 +238,6 @@ public class UserInfoController {
 
         if (loginusr == null)
             return ResponseInfo.fail("用户不存在");
-
 
         double balance = myRedissonLock.getUserCash(loginusr.getId()).doubleValue();
 
@@ -282,7 +283,7 @@ public class UserInfoController {
 
 
         //充值接口单位是分，入参 money是元
-        ResponseInfo res = qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), money, wayCode);
+        ResponseInfo res = qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), money, wayCode,0,0,"");
 
 
         return res;
@@ -322,13 +323,14 @@ public class UserInfoController {
 
         QueryWrapper queryWrapper = new QueryWrapper();
         queryWrapper.eq("phone", loginusr.getPhone());
-        queryWrapper.eq("transaction_type", 1);
+        queryWrapper.ne("transaction_type", 1);
 
         List<UserQieziPayEntity> qieziPayEntities = userQieziPayService.list(queryWrapper);
 
 
         QueryWrapper queryWrapper1 = new QueryWrapper();
         queryWrapper1.eq("cost_user_id", loginusr.getId());
+        queryWrapper1.eq("income_user_id", loginusr.getId());
         List<UserPromotionIncomeEntity> promotionIncomeEntities = userPromotionIncomeService.list(queryWrapper1);
 
 
@@ -338,6 +340,7 @@ public class UserInfoController {
             FundDetailsEntity f = new FundDetailsEntity();
             f.setTime(item.getCreateTime());
             f.setMoney(item.getMoney());
+
             f.setType("在线充值");
             f.setName("在线充值");
             fundDetailsEntities.add(f);
@@ -442,6 +445,68 @@ public class UserInfoController {
         return ResponseInfo.success(userInfoService.saveOrUpdate(user));
 
     }
+
+
+    @GetMapping("/setInfo")
+    @ApiOperation("实名信息")
+    @ApiImplicitParams({
+            @ApiImplicitParam(value = "身份证", name = "idCard", dataType = "Stirng", paramType = "query", required = true),
+            @ApiImplicitParam(value = "姓名", name = "name", dataType = "Stirng", paramType = "query", required = true),
+            @ApiImplicitParam(value = "手机号", name = "phone", dataType = "Stirng", paramType = "query", required = true)
+    })
+    @Validated
+    public ResponseInfo setInfo(HttpServletRequest request,
+                                 @RequestParam("idCard") @NotBlank(message = "请输入身份证号码") String idCard,
+                                 @RequestParam("name") @NotBlank(message = "请输入姓名") String name,
+                                @RequestParam("phone") @NotBlank(message = "请输入手机号") String phone) {
+
+
+        String token = request.getHeader("token");
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+        QueryWrapper queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("id", loginusr.getId());
+        UserInfoEntity userInfoEntity = userInfoService.getOne(queryWrapper);
+        if (userInfoEntity == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+
+        UserInfoEntity user = new UserInfoEntity();
+        user.setId(userInfoEntity.getId());
+        user.setPhone1(phone);
+        user.setName(name);
+        user.setIdCard(idCard);
+
+
+        return ResponseInfo.success(userInfoService.saveOrUpdate(user));
+
+    }
+
+    @PostMapping("/downloadUrl")
+    @ApiOperation("下载url")
+    public ResponseInfo downloadUrl(HttpServletRequest request) {
+
+
+        String token = request.getHeader("token");
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        QueryWrapper queryWrapper = new QueryWrapper();
+        queryWrapper.eq("id", 1);
+        GlobalParameterEntity globalParameter = globalParameterService.getOne(queryWrapper);
+
+
+        return ResponseInfo.success(globalParameter.getDownloadUrl());
+
+    }
+
 
 //    @Autowired
 //    RabbitTemplate rabbitTemplate;

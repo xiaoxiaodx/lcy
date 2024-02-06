@@ -92,10 +92,13 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @ApiModelProperty("手机号")
     private String phone;
 
+    @TableField("phone1")
+    @ApiModelProperty("手机号1")
+    private String phone1;
+
     @ApiModelProperty("邀请码")
     @TableField("invitation_code")
     private String invitationCode;
-
 
     @ApiModelProperty("原始股")
     @TableField("initial_share")
