@@ -150,6 +150,11 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @TableField("sign_in_count")
     private Integer signInCount;
 
+    @ApiModelProperty("拉黑状态,0正常 1提现拉黑")
+    @TableField("black_status")
+    private Integer blackStatus;
+
+
     @ApiModelProperty(value = "上一次签到时间",hidden = true)
     @TableField("signin_pre_time")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")

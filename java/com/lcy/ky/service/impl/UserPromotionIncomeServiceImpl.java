@@ -93,6 +93,28 @@ public class UserPromotionIncomeServiceImpl extends ServiceImpl<UserPromotionInc
         teamIncomeInfo.setLevl1(new ArrayList<>());
         teamIncomeInfo.setLevl2(new ArrayList<>());
         teamIncomeInfo.setLevl3(new ArrayList<>());
+
+        //更新顶级
+        QueryWrapper queryWrapper1 = new QueryWrapper();
+        queryWrapper1.eq("income_user_id",teamIncomeInfo.getUserId().intValue());
+        List<UserPromotionIncomeEntity> topPromotionEntities = mapper.selectList(queryWrapper1);
+        topPromotionEntities.forEach(
+                promotionIncome -> {
+
+                    //团队管理奖励
+                    BigDecimal cr = promotionIncome.getAchievenmentReward() == null ? BigDecimal.valueOf(0) : promotionIncome.getAchievenmentReward();
+                    teamIncomeInfo.setAchievenmentReward(teamIncomeInfo.getAchievenmentReward().add(cr));
+                    //团队收益
+                    BigDecimal pr = promotionIncome.getPromotionReward() == null ? BigDecimal.valueOf(0) : promotionIncome.getPromotionReward();
+                    teamIncomeInfo.setPromotionReward(teamIncomeInfo.getPromotionReward()
+                            .add(pr));
+                    //订单数量
+                    teamIncomeInfo.setOrderCount(teamIncomeInfo.getOrderCount() + 1);
+                    teamIncomeInfo.setIncomeTime(promotionIncome.getCreateTime().toLocalDate());
+
+
+                });
+
         updateTeamLevelIncomeInfo(teamIncomeInfo, 1, teamIncomeInfo, incomeUsers, promotionEntities);
 
 
@@ -116,9 +138,10 @@ public class UserPromotionIncomeServiceImpl extends ServiceImpl<UserPromotionInc
                     ti.setName(user.getName());
                     ti.setPhone(user.getPhone());
 
+                    //统计收益用户的总和
                     promotionEntities.stream().filter(item -> item.getIncomeUserId().intValue() == user.getId().intValue()).forEach(
                             promotionIncome -> {
-                                //一级用户的每一笔收益
+
                                 //团队管理奖励
                                 BigDecimal cr = promotionIncome.getAchievenmentReward() == null ? BigDecimal.valueOf(0) : promotionIncome.getAchievenmentReward();
                                 ti.setAchievenmentReward(ti.getAchievenmentReward().add(cr));
@@ -132,22 +155,15 @@ public class UserPromotionIncomeServiceImpl extends ServiceImpl<UserPromotionInc
                                 ti.setIncomeTime(promotionIncome.getCreateTime().toLocalDate());
 
                             });
-                    parent.setAchievenmentReward(parent.getAchievenmentReward().add(ti.getAchievenmentReward()));
-                    parent.setPromotionReward(parent.getPromotionReward().add(ti.getPromotionReward()));
-                    parent.setOrderCount(parent.getOrderCount() + ti.getOrderCount());
 
-                    top.setAchievenmentReward(top.getAchievenmentReward().add(ti.getAchievenmentReward()));
-                    top.setPromotionReward(top.getPromotionReward().add(ti.getPromotionReward()));
-                    top.setOrderCount(top.getOrderCount() + ti.getOrderCount());
-
-                    if(ti.getPromotionReward().doubleValue()>0) {
-                        if (level == 1)
-                            top.getLevl1().add(ti);
-                        else if (level == 2)
-                            top.getLevl2().add(ti);
-                        else if (level == 3)
-                            top.getLevl3().add(ti);
-                    }
+//                    if(ti.getPromotionReward().doubleValue()>0) {
+                    if (level == 1)
+                        top.getLevl1().add(ti);
+                    else if (level == 2)
+                        top.getLevl2().add(ti);
+                    else if (level == 3)
+                        top.getLevl3().add(ti);
+//                    }
                     updateTeamLevelIncomeInfo(top, level + 1, ti, allUser, promotionEntities);
 
                 });

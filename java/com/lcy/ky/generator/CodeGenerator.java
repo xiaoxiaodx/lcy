@@ -11,7 +11,7 @@ import java.util.Collections;
 
 public class CodeGenerator {
 
-    static String sqlurl = "jdbc:mysql://192.168.10.180:32132/ky";
+    static String sqlurl = "jdbc:mysql://154.88.26.220:3306/ky";
     static String sqluser = "root";// 数据库账号
     static String sqlpassword = "123456";// 数据库密码
 

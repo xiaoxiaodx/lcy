@@ -20,6 +20,8 @@ import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
 import lombok.Setter;
 
+import javax.validation.constraints.NotNull;
+
 /**
  * <p>
  *
@@ -47,21 +49,23 @@ public class UserProductEntity implements Serializable {
     @TableField("product_id")
     private Integer productId;
 
+    @ApiModelProperty("价格")
+    @TableField("price")
+    @NotNull(message = "价格不能为空")
+    private BigDecimal price;
+
+    @ApiModelProperty("产品名字")
+    @TableField("product_name")
+    @NotNull(message = "价格不能为空")
+    private String productName;
+
     @ApiModelProperty("购买时间")
     @TableField("purchase_time")
     @JsonDeserialize(using = LocalDateTimeDeserializer.class)        // 反序列化
     @JsonSerialize(using = LocalDateTimeSerializer.class)        // 序列化
     private LocalDateTime purchaseTime;
 
-    @ApiModelProperty(value = "购买价格", hidden = true)
-    @TableField(exist = false)
-    private BigDecimal price;
-
-    @ApiModelProperty(value = "东西名称", hidden = true)
-    @TableField(exist = false)
-    private String name;
-
-    @ApiModelProperty(value = "购买状态--- 1:购买中 2:已支付 3:购买完成", hidden = true)
+    @ApiModelProperty(value = "购买状态--- 1:购买中 2:已支付 3:未支付,4:支付超时", hidden = true)
     @TableField("purchase_status")
     byte purchaseStatus;
 
@@ -75,5 +79,6 @@ public class UserProductEntity implements Serializable {
     @ApiModelProperty(value = "产品",hidden = true)
     @TableField(exist = false)
     ProductEntity product;
+
 
 }

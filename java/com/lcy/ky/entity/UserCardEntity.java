@@ -43,9 +43,11 @@ public class UserCardEntity implements Serializable {
 
     @TableField("card_id")
     private Integer cardId;
+    @TableField("card_name")
+    private String cardName;
 
-    @TableField(exist = false)
-    @ApiModelProperty(hidden = false)
+    @ApiModelProperty("价格")
+    @TableField("price")
     private BigDecimal price;
 
 
@@ -56,14 +58,11 @@ public class UserCardEntity implements Serializable {
     @JsonSerialize(using = LocalDateTimeSerializer.class)		// 序列化
     private LocalDateTime purchaseTime;
 
-    @ApiModelProperty(value = "购买状态--- 1:购买中 2:已支付 3:购买完成",hidden = true)
+    @ApiModelProperty(value = "购买状态--- 1:购买中 2:已支付 3:未支付,4:支付超时",hidden = true)
     @TableField("purchase_status")
     byte purchaseStatus;
 
 
-    @ApiModelProperty(value = "东西名称",hidden = true)
-    @TableField(exist = false)
-    private String name;
 
     @ApiModelProperty(value = "上一次收益时间",hidden = true)
     @TableField("pre_income_time")

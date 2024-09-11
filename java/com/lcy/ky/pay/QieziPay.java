@@ -7,9 +7,11 @@ import com.lcy.ky.entity.UserQieziPayEntity;
 import com.lcy.ky.entity.log.Qiezi;
 import com.lcy.ky.rabbitmq.RabbitmqListen;
 import com.lcy.ky.rabbitmq.UserCashIncomeMsg;
+import com.lcy.ky.redis.RedisPayExpire;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.UserQieziPayService;
+import com.lcy.ky.utils.TimeZoneUtil;
 import lombok.Data;
 
 import org.slf4j.Logger;
@@ -46,7 +48,6 @@ import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.Cash_Income_Type_Team;
 @Service
 public class QieziPay {
 
-
     Logger logger = LoggerFactory.getLogger(Qiezi.class);
 
     //static String payUrl = "http://eggplantpay.cn/newbankPay/crtOrder.do";//
@@ -55,7 +56,6 @@ public class QieziPay {
     static String replacePayUrl = "http://eggplantpay.cn/newbankPay/crtAgencyOrder.do";
     //            static String payUrl = "http://127.0.0.1:9001";
     static RestTemplate restTemplate = new RestTemplate();
-
 
     @Autowired
     RabbitTemplate rabbitTemplate;
@@ -66,19 +66,23 @@ public class QieziPay {
     @Autowired
     MyRedissonLock redissonLock;
 
+    @Autowired
+    RedisPayExpire redisPayExpire;
     public ResponseInfo<QieziPayResEntity> pay(
             Integer userid,
             String name,
             String phone,
             Integer tamount,//金额（元）
             String twayCode,
+            Integer transactionType,
             Integer purchaseProductType,//购买产品直接支付才有的2个参数
             Integer purchaseProductId,
+            Integer userProductId,
             String purchaseProductName) {
 
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-        String tn = "ky_pay_" + LocalDateTime.now().format(formatter) + "_" + userid;
+        String tn = "ky_pay_" + TimeZoneUtil.now().format(formatter) + "_" + userid;
         HttpHeaders headers = new HttpHeaders();
         QieziPayParEntity qieziPayParEntity = new QieziPayParEntity();
         qieziPayParEntity.setOutTradeNo(tn);
@@ -100,11 +104,10 @@ public class QieziPay {
 
         ResponseEntity response = restTemplate.exchange(payUrl, HttpMethod.POST, new HttpEntity(qieziPayParEntity, headers), String.class);
 
-
         // {"tradeNo":"20240129153352661dy6","mchName":"baojia","outTradeNo":"ky_pay_20240129153352_2","amount":10000,"payUrl":"https://www.xiaobai2031.com/p2/350382024012950555557","tradeStatus":"WAIT","msg":"下单成功"}}
 
         String requestpar = "发起支付 支付订单号:" + tn + "  金额:" + qieziPayParEntity.getAmount() + "回调地址:" + qieziPayParEntity.getUpNotifyUrl() + "  返回:" + response.getBody();
-        ;
+
         logger.info(requestpar);
 
         String res = response.getBody().toString();
@@ -115,13 +118,15 @@ public class QieziPay {
         UserQieziPayEntity userQieziPayEntity = new UserQieziPayEntity();
         userQieziPayEntity.setUserId(userid);
         userQieziPayEntity.setAppOrderNo(qieziPayParEntity.getOutTradeNo());
-        userQieziPayEntity.setMoney(BigDecimal.valueOf(qieziPayParEntity.getAmount()));
+        userQieziPayEntity.setMoney(BigDecimal.valueOf(tamount));
         userQieziPayEntity.setPhone(phone);
         userQieziPayEntity.setName(name);
-        userQieziPayEntity.setTransactionType(3);
+        userQieziPayEntity.setTransactionType(transactionType);
         userQieziPayEntity.setPurchaseProductType(purchaseProductType);
         userQieziPayEntity.setPurchaseProductId(purchaseProductId);
         userQieziPayEntity.setPurchaseProductName(purchaseProductName);
+        userQieziPayEntity.setUserProductId(userProductId);
+        userQieziPayEntity.setCreateTime(TimeZoneUtil.now());
 
         String msg = "";
         if (json.getInteger("code") == 200) {
@@ -129,12 +134,15 @@ public class QieziPay {
             JSONObject dataJson = json.getJSONObject("data");
             if (dataJson.containsKey("payUrl")) {
 
-                userQieziPayEntity.setTransactionType(1);
-                userQieziPayEntity.setStatus(2);
+                if(dataJson.containsKey("tradeNo")) {
+                    userQieziPayEntity.setOrderNo(json.getString("tradeNo"));
+                }
+                userQieziPayEntity.setStatus((byte) 1);
                 userQieziPayEntity.setRemark("正在支付");
 
                 userQieziPayService.save(userQieziPayEntity);
 
+                redisPayExpire.setPayExpire(userQieziPayEntity.getId());
                 return ResponseInfo.success(new QieziPayResEntity(dataJson.getString("payUrl")));
             }
 
@@ -144,8 +152,13 @@ public class QieziPay {
 
 
         userQieziPayEntity.setTransactionType(1);
-        userQieziPayEntity.setStatus(0);
-        userQieziPayEntity.setRemark("发起充值失败");
+        userQieziPayEntity.setStatus((byte) 0);
+        if (transactionType == UserQieziPayEntity.TransactionType_Recharge)
+            userQieziPayEntity.setRemark("发起充值失败");
+        else if (transactionType == UserQieziPayEntity.TransactionType_Withdrawl)
+            userQieziPayEntity.setRemark("发起提现失败");
+        else if (transactionType == UserQieziPayEntity.TransactionType_Product)
+            userQieziPayEntity.setRemark("发起购买产品失败");
         userQieziPayService.save(userQieziPayEntity);
 
         return ResponseInfo.fail(msg);
@@ -155,7 +168,7 @@ public class QieziPay {
     public void replacePay(String userid, String name, String banknumber, String bankname, String phone, BigDecimal money) {
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-        String tn = "ky_" + LocalDateTime.now().format(formatter) + "_" + userid;
+        String tn = "ky_" + TimeZoneUtil.now().format(formatter) + "_" + userid;
         HttpHeaders headers = new HttpHeaders();
 
 
@@ -222,7 +235,7 @@ public class QieziPay {
         JSONObject json = JSON.parseObject(res);
         if (json.getString("code").compareTo("0000") == 0) {
             userQieziPayEntity.setRemark("提现中");
-            userQieziPayEntity.setStatus(2);
+            userQieziPayEntity.setStatus((byte) 1);
             userQieziPayService.save(userQieziPayEntity);
 
             //现金要减少，如果通知失败 要恢复这笔现金
@@ -243,7 +256,7 @@ public class QieziPay {
 
 
         } else {
-            userQieziPayEntity.setStatus(0);
+            userQieziPayEntity.setStatus((byte) 0);
             userQieziPayEntity.setRemark("提现发起失败");
             userQieziPayService.save(userQieziPayEntity);
         }

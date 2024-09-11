@@ -2,6 +2,7 @@ package com.lcy.ky.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.lcy.ky.entity.ShareEntity;
+import com.lcy.ky.entity.UserJbjEntity;
 import com.lcy.ky.entity.UserShareEntity;
 import com.lcy.ky.mapper.ShareMapper;
 import com.lcy.ky.pay.QieziPayResEntity;
@@ -9,6 +10,8 @@ import com.lcy.ky.rabbitmq.UserIpoMsg;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.ShareService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.lcy.ky.service.UserShareService;
+import com.lcy.ky.utils.TimeZoneUtil;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +19,7 @@ import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 
 import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
 
@@ -51,8 +55,8 @@ public class ShareServiceImpl extends ServiceImpl<ShareMapper, ShareEntity> impl
         userShareEntity.setUserId(userid);
         userShareEntity.setPurchaseStatus((byte) 1);
         userShareEntity.setPrice(price);
-        userShareEntity.setPurchaseTime(LocalDateTime.now());
-        userShareEntity.setName("原始股:"+shareEntity.getInitialShareCount());
+        userShareEntity.setPurchaseTime(TimeZoneUtil.now());
+        userShareEntity.setShareName("原始股:"+shareEntity.getInitialShareCount());
 
         rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
         rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userShareEntity);
@@ -62,4 +66,6 @@ public class ShareServiceImpl extends ServiceImpl<ShareMapper, ShareEntity> impl
 
         return ResponseInfo.success(new QieziPayResEntity(""));
     }
+
+
 }

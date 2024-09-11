@@ -4,13 +4,17 @@ package com.lcy.ky.redis;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.lcy.ky.entity.RedisUserInfoEntity;
 import com.lcy.ky.entity.UserInfoEntity;
+import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.service.UserInfoService;
 import io.swagger.models.auth.In;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import javax.annotation.Resource;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -28,8 +32,13 @@ public class RedisUserinfo {
     @Autowired
     RedisUtils redisUtils;
 
+//    @Autowired
+//    MyRedissonLock myRedissonLock;
     @Autowired
     UserInfoService userInfoService;
+
+    @Resource
+    RedissonClient redissonClient;
     //
     Logger logger = LoggerFactory.getLogger(this.getClass());
 
@@ -50,7 +59,25 @@ public class RedisUserinfo {
                 redisUtils.setObject(username  + Key_Userinfo, userInfoEntity);
 
                 //将现金余额信息设置
-                setUserCash(String.valueOf(userInfoEntity.getId()),userInfoEntity.getCashBalance());
+                String useridstr = String.valueOf(userInfoEntity.getId());
+
+                RLock lock = redissonClient.getLock("lock_Cash_" + useridstr);
+
+                try {
+                    if (lock.tryLock(2, TimeUnit.SECONDS)) {
+                        //如果没有才设置过来，有就用现成的，因为在团队收益时（现金收益）会去加载现金
+                        if(getUserCash(useridstr) == null) {
+                            setUserCash(useridstr, userInfoEntity.getCashBalance());
+                        }
+                    }
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                } finally {
+                    lock.unlock();
+                }
+
+
+//                myRedissonLock.setUserCash(userInfoEntity.getId(),userInfoEntity.getCashBalance());
             }else
                 return null;
         } else {
@@ -69,11 +96,14 @@ public class RedisUserinfo {
     }
 
     //
-//    public void setUserInfoService(UserInfoEntity userInfoEntity){
-//        redisUtils.setHashValue(user_map,userInfoEntity.getUsername(),userInfoEntity);
-//    }
-//
-//
+    public void setUserInfoEntity(UserInfoEntity userInfoEntity){
+        redisUtils.setObject(userInfoEntity.getUsername()  + Key_Userinfo, userInfoEntity);
+    }
+
+
+    public UserInfoEntity getUserInfoEntity1(String username){
+        return (UserInfoEntity) redisUtils.getObject(username  + Key_Userinfo);
+    }
 
     RedisUserInfoEntity userInfoEntity2RedisUserInfoEntity(UserInfoEntity userInfo) {
 
@@ -104,6 +134,19 @@ public class RedisUserinfo {
     }
 
 
+    public Boolean getWithdrawalLock(String token) {
+
+       boolean withdrawalLock =  redisUtils.hasKey(token+Key_Withdrawal);
+
+       if(!withdrawalLock) {
+           redisUtils.setObject(token + Key_Withdrawal,new Object(), 24, TimeUnit.HOURS);
+       }
+
+       return withdrawalLock;
+    }
+
+
+
     public void deleteToken(String token) {
 
         redisUtils.delete(token + Key_Userinfo);
@@ -125,7 +168,7 @@ public class RedisUserinfo {
 
         Object userCash = redisUtils.getHashValue(User_Cash, userid);
 
-        //如果获取不到则 说明该用户没登录 则需要从数据加载过来
+        //如果获取不到则 说明该用户没登录 则需要从数据库加载过来
         if(userCash == null){
 
             QueryWrapper queryWrapper = new QueryWrapper();
@@ -141,12 +184,31 @@ public class RedisUserinfo {
 
     public List<BigDecimal> getAllUserCash(List<String> ids) {
 
-        List<String> allcash = (List<String>) redisUtils.multiGetHashValue(User_Cash, ids);
 
+//        List<String> allcash = (List<String>) redisUtils.multiGetHashValue(User_Cash, ids);
+
+        //这里需要一个个去确认redis中是否包含，因为团队奖励会涉及父级，如果他没有加载进来，则需要加载进来
         List<BigDecimal> allcash1 = new ArrayList<>();
+        for (int i=0;i< ids.size();i++){
 
-        for (int i=0;i<allcash.size();i++)
-            allcash1.add(new BigDecimal(allcash.get(i)));
+            String tid = ids.get(i);
+
+//            BigDecimal cash = myRedissonLock.getUserCash(Integer.valueOf(tid));
+
+            RLock lock = redissonClient.getLock("lock_Cash_" + tid);
+            BigDecimal result = null;
+            try {
+                if (lock.tryLock(2, TimeUnit.SECONDS)) {
+                    result = getUserCash(tid);
+                }
+            } catch (InterruptedException e) {
+                throw new RuntimeException(e);
+            } finally {
+                lock.unlock();
+            }
+
+            allcash1.add(result);
+        }
 
 
         return allcash1;

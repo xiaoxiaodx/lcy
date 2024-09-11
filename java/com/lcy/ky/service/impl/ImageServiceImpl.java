@@ -45,7 +45,7 @@ public class ImageServiceImpl extends ServiceImpl<ImageMapper, ImageEntity> impl
                 imageEntity.setDescribes("轮播图"+i);
                 bannerList.add(imageEntity);
 
-                logger.info("轮播图文件路径:"+f.getAbsolutePath() + " 文件名:"+f.getName());
+//                logger.info("轮播图文件路径:"+f.getAbsolutePath() + " 文件名:"+f.getName());
             }
 
         }
@@ -74,7 +74,6 @@ public class ImageServiceImpl extends ServiceImpl<ImageMapper, ImageEntity> impl
 
                 logger.info("在线客服文件路径:"+f.getAbsolutePath() + " 文件名:"+f.getName());
             }
-
         }
 
         return bannerList;

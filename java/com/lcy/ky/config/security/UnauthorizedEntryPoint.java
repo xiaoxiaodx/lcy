@@ -20,13 +20,28 @@ public class UnauthorizedEntryPoint implements AuthenticationEntryPoint {
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) throws IOException, ServletException {
 
 
+//        response.setContentType("application/json;charset=utf-8");
+//        PrintWriter out = response.getWriter();
+//        HttpServletResponse resp = event.getResponse();
+//        resp.setContentType("application/json;charset=utf-8");
+//        resp.setStatus(401);
+//        ResponseInfo ok = ResponseInfo.fail(ResponseCodeEnums.HTTP_STATUS_401,"请先登录");
+//        String s = new ObjectMapper().writeValueAsString(ok);
+//        out.write(s);
+//        out.flush();
+//        out.close();
+
+
+
         response.setContentType("application/json;charset=utf-8");
+        response.setStatus(200);
         PrintWriter out = response.getWriter();
-        ResponseInfo ok = ResponseInfo.fail(ResponseCodeEnums.HTTP_STATUS_401,"请先登录");
+        ResponseInfo ok = ResponseInfo.fail(ResponseCodeEnums.HTTP_STATUS_401,null);
         String s = new ObjectMapper().writeValueAsString(ok);
         out.write(s);
         out.flush();
         out.close();
+
 
     }
 }

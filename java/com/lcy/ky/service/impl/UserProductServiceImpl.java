@@ -31,4 +31,9 @@ public class UserProductServiceImpl extends ServiceImpl<UserProductMapper, UserP
     public int batchUpdateIncomeTime(List<UserProductEntity> list){
         return userProductMapper.batchUpdateIncomeTime(list);
     }
+
+    @Override
+    public int batchUpdatePurchaseSucc(List<UserProductEntity> list) {
+        return userProductMapper.batchUpdatePurchaseSucc(list);
+    }
 }

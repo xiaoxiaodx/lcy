@@ -3,6 +3,7 @@ package com.lcy.ky.service;
 
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.lcy.ky.entity.UserInfoEntity;
+import com.lcy.ky.entity.UserJbjEntity;
 import com.lcy.ky.entity.UserProductEntity;
 import com.lcy.ky.entity.UserShareEntity;
 
@@ -21,6 +22,6 @@ public interface UserShareService extends IService<UserShareEntity> {
 
     int batchInsert(List<UserShareEntity> list);
 
-
+    int batchUpdatePurchaseSucc(List<UserShareEntity> list);
 
 }

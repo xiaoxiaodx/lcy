@@ -1,8 +1,11 @@
 package com.lcy.ky.pay;
 
+import com.baomidou.mybatisplus.annotation.TableField;
+import io.swagger.annotations.ApiModelProperty;
 import lombok.Data;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 
 @Data
 public class QieziPayParEntity implements Serializable {
@@ -11,12 +14,14 @@ public class QieziPayParEntity implements Serializable {
     String body = "1234";//商品描述
     String mchName = "baojia";//商户号
     String outTradeNo = "" ;//订单号
-    String upNotifyUrl = "http://154.88.26.220:80/pay_res";//回调地址
+    String upNotifyUrl = "https://apps.jxbcf.com/pay_res";//回调地址
     String wayCode = "yhk";//支付类型：1.支付宝，2.微信, 3银联
     String sign = "";
 
 
-
+    @ApiModelProperty("签到时间")
+    @TableField("create_time")
+    private LocalDateTime createTime;
 //
 //
 //    String appId = "20551061";//商户号

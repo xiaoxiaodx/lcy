@@ -42,18 +42,18 @@ public class UserWithdrawalEntity implements Serializable {
 
     @ApiModelProperty("银行卡号")
     @TableField("bank_card")
-    @NotBlank(message = "不能为空",groups = ValidtorGroup.insert.class)
+//    @NotBlank(message = "不能为空",groups = ValidtorGroup.insert.class)
     private String bankCard;
 
     @ApiModelProperty("提现金额")
     @TableField("money")
-    @Min(value = 10,message = "必须大于10",groups = ValidtorGroup.insert.class)
+    @Min(value = 100,message = "必须大于等于100",groups = ValidtorGroup.insert.class)
     @NotNull(message = "不能为空",groups = ValidtorGroup.insert.class)
     private BigDecimal money;
 
     @ApiModelProperty("银行类型（中农工建）")
     @TableField("bank_type")
-    @NotBlank(message = "不能为空",groups = ValidtorGroup.insert.class)
+//    @NotBlank(message = "不能为空",groups = ValidtorGroup.insert.class)
     private String bankType;
 
     @ApiModelProperty(value = "提现状态",hidden = true)

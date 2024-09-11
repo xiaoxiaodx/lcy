@@ -2,17 +2,19 @@ package com.lcy.ky.controller;
 
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
-import com.lcy.ky.entity.UserQieziPayEntity;
+import com.lcy.ky.entity.*;
 import com.lcy.ky.entity.log.Qiezi;
 import com.lcy.ky.pay.QieziPayParEntity;
 import com.lcy.ky.rabbitmq.UserCashIncomeMsg;
 import com.lcy.ky.rabbitmq.UserCostMsg;
+import com.lcy.ky.rabbitmq.UserIpoMsg;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.CardService;
 import com.lcy.ky.service.ProductService;
 import com.lcy.ky.service.ShareService;
 import com.lcy.ky.service.UserQieziPayService;
+import com.lcy.ky.utils.TimeZoneUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
 import org.slf4j.Logger;
@@ -28,6 +30,7 @@ import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.Pattern;
 import java.math.BigDecimal;
 import java.sql.Wrapper;
+import java.time.LocalDateTime;
 
 import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
 import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.*;
@@ -58,24 +61,24 @@ public class PayController {
     @ApiOperation("支付回调入口/充值回调")
     public String pay_res(
             @RequestParam("mchName") String mchName,
-            @RequestParam("tradeNo") String tradeNo,
+            @RequestParam("tradeNo") String tradeNo,    //渠道订单号，平台的
             @RequestParam("amount") String amount,
-            @RequestParam("outTradeNo") String outTradeNo,
+            @RequestParam("outTradeNo") String outTradeNo,//商户订单ID,自己的订单号
             @RequestParam("sign") String sign,
             @RequestParam("tradeStatus") String tradeStatus) {
 
+        String[] strarr = outTradeNo.split("_");
 
-        String[] strarr = tradeNo.split("_");
+        String usrid = strarr[3];
+
         logger.info("------>>>>>>支付回调  mchName:" + mchName + " tradeNo:" + tradeNo + " amount:" + amount
-                + " outTradeNo:" + outTradeNo + " tradeStatus:" + tradeStatus + " sign:" + sign + " user_id:" + strarr[2]);
-
+                + " outTradeNo:" + outTradeNo + " tradeStatus:" + tradeStatus + " sign:" + sign + " user_id:" + usrid);
 
         QueryWrapper queryWrapper = new QueryWrapper();
-        queryWrapper.eq("appOrderNo", tradeNo);
-        queryWrapper.eq("money", amount);
-        queryWrapper.eq("transaction_type", 1);
-        queryWrapper.eq("status", 2);
-        queryWrapper.eq("user_id", strarr[2]);
+        queryWrapper.eq("appOrderNo", outTradeNo);
+//        queryWrapper.eq("money", amount/100);
+        queryWrapper.eq("status", 1);
+        queryWrapper.eq("user_id", usrid);
 
         UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
 
@@ -83,11 +86,12 @@ public class PayController {
             logger.info("订单查询失败 或已处理过了");
             return "0000";
         }
-        int tstate = 0;
+
+        byte tstate = 0;
         String remark = "";
         if (tradeStatus.compareTo("SUCCESS") == 0) {
-            tstate = 1;
-            remark = "充值成功";
+            tstate = 2;
+            remark = "支付成功";
         } else if (tradeStatus.compareTo("WAIT") == 0) {//未支付
             tstate = 3;
             remark = "未支付";
@@ -97,43 +101,78 @@ public class PayController {
         }
 
         qieziPayEntity.setOrderNo(tradeNo);
-        qieziPayEntity.setStatus(tstate);
+        qieziPayEntity.setStatus( tstate);
         qieziPayEntity.setRemark(remark);
         qieziPayService.saveOrUpdate(qieziPayEntity);
 
-        if (tstate == 1) {
+        //支付成功的都要去参与计算
+        if (tstate == 2) {
 
             int ppt = qieziPayEntity.getPurchaseProductType();
-            //充值成功
-            if (ppt == UserCostMsg.Cost_Type_Defalut) {
 
-                BigDecimal bmoney = new BigDecimal(amount);
-                BigDecimal yuan = bmoney.multiply(BigDecimal.valueOf(100));
+            if (ppt == UserCostMsg.Cost_Type_Recharge) {
+
+                BigDecimal yuan = qieziPayEntity.getMoney();
                 rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
                 rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashIncomeRouteKey,
                         new UserCashIncomeMsg(Cash_Income_Type_Recharge, yuan, qieziPayEntity.getUserId()));
 
             } else if (ppt == UserCostMsg.Cost_Type_Product) {
-                productService.purchaseProduct(qieziPayEntity.getUserId(),
-                        qieziPayEntity.getPurchaseProductId(),
-                        qieziPayEntity.getMoney(),
-                        qieziPayEntity.getPurchaseProductName());
+
+                UserProductEntity entity = new UserProductEntity();
+                entity.setProductId(qieziPayEntity.getPurchaseProductId());
+                entity.setUserId(qieziPayEntity.getUserId());
+                entity.setPurchaseStatus(tstate);
+                entity.setPrice(qieziPayEntity.getMoney());
+                entity.setPurchaseTime(TimeZoneUtil.now());
+                entity.setProductName(qieziPayEntity.getPurchaseProductName());
+                entity.setId(qieziPayEntity.getUserProductId());
+
+                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
 
             } else if (ppt == UserCostMsg.Cost_Type_Share) {
-                shareService.purchaseShare(qieziPayEntity.getUserId(),
-                        qieziPayEntity.getPurchaseProductId(),
-                        qieziPayEntity.getMoney(),
-                        null);
+                UserShareEntity entity = new UserShareEntity();
+                entity.setShareId(qieziPayEntity.getPurchaseProductId());
+                entity.setUserId(qieziPayEntity.getUserId());
+                entity.setPurchaseStatus(tstate);
+                entity.setPrice(qieziPayEntity.getMoney());
+                entity.setPurchaseTime(TimeZoneUtil.now());
+                entity.setShareName(qieziPayEntity.getPurchaseProductName());
+                entity.setId(qieziPayEntity.getUserProductId());
 
+                //
+                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+                //产生的ipo
+                QueryWrapper qw=new QueryWrapper();
+                qw.eq("id",qieziPayEntity.getPurchaseProductId());
+                ShareEntity share = shareService.getOne(qw);
+                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_IpoIncomeRouteKey, new UserIpoMsg(
+                        qieziPayEntity.getUserId(),
+                        share.getIpoCount(), share.getInitialShareCount()));
 
             } else if (ppt == UserCostMsg.Cost_Type_Jbj) {
-
+                UserJbjEntity entity = new UserJbjEntity();
+                entity.setJbjId(qieziPayEntity.getPurchaseProductId());
+                entity.setUserId(qieziPayEntity.getUserId());
+                entity.setPurchaseStatus(tstate);
+                entity.setPrice(qieziPayEntity.getMoney());
+                entity.setPurchaseTime(TimeZoneUtil.now());
+                entity.setId(qieziPayEntity.getUserProductId());
+                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
             } else if (ppt == UserCostMsg.Cost_Type_Card) {
-                cardService.purchaseCard(
-                        qieziPayEntity.getUserId(),
-                        qieziPayEntity.getPurchaseProductId(),
-                        qieziPayEntity.getMoney(),
-                        qieziPayEntity.getPurchaseProductName());
+                UserCardEntity entity = new UserCardEntity();
+                entity.setId(qieziPayEntity.getUserProductId());
+                entity.setCardId(qieziPayEntity.getPurchaseProductId());
+                entity.setUserId(qieziPayEntity.getUserId());
+                entity.setPurchaseStatus(tstate);
+                entity.setPrice(qieziPayEntity.getMoney());
+                entity.setPurchaseTime(TimeZoneUtil.now());
+                entity.setCardName(qieziPayEntity.getPurchaseProductName());
+                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
             }
 
         }
@@ -173,7 +212,7 @@ public class PayController {
         queryWrapper.eq("money", orderAmt);
         queryWrapper.eq("transaction_type", 2);
         queryWrapper.eq("user_id", strarr[2]);
-        queryWrapper.eq("status", 2);
+        queryWrapper.eq("status", 1);
 
         UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
 
@@ -190,10 +229,10 @@ public class PayController {
             remark = "待审核";
         } else if (orderStatus.compareTo("01") == 0) {
             remark = "出款中";
-            tstate = 2;
+            tstate = 1;
         } else if (orderStatus.compareTo("02") == 0) {
             remark = "提现成功";
-            tstate = 1;
+            tstate = 2;
         } else if (orderStatus.compareTo("99") == 0) {
             remark = "提现失败";
             tstate = 4;
@@ -201,11 +240,11 @@ public class PayController {
 
 
         qieziPayEntity.setOrderNo(orderNo);
-        qieziPayEntity.setStatus(tstate);
+        qieziPayEntity.setStatus((byte) tstate);
         qieziPayEntity.setRemark(remark);
         qieziPayService.saveOrUpdate(qieziPayEntity);
 
-        if (tstate == 1) {//提现成功
+        if (tstate == 2) {//提现成功
 
             //通知更新数据库就行了，redis现金在发起提现时就减了
             rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());

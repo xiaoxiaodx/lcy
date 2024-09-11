@@ -6,6 +6,7 @@ import com.lcy.ky.entity.*;
 import com.lcy.ky.pay.QieziPay;
 import com.lcy.ky.pay.QieziPayResEntity;
 import com.lcy.ky.rabbitmq.UserCostMsg;
+import com.lcy.ky.redis.RedisPayExpire;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
@@ -14,6 +15,7 @@ import com.lcy.ky.service.ProductService;
 import com.lcy.ky.service.UserProductService;
 import com.lcy.ky.service.UserQieziPayService;
 import com.lcy.ky.utils.AccessLimit;
+import com.lcy.ky.utils.TimeZoneUtil;
 import com.lcy.ky.valid.ValidtorGroup;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -55,10 +57,10 @@ public class ProductController {
     @Autowired
     ProductCycleRewardRuleService ruleService;
 
-
     @Autowired
     RedisUserinfo redisUserinfo;
-
+    @Autowired
+    RedisPayExpire redisPayExpire;
     @Autowired
     MyRedissonLock mRedissonLock;
 
@@ -67,6 +69,7 @@ public class ProductController {
 
     @Autowired
     UserQieziPayService qieziPayService;
+
     @Autowired
     QieziPay qieziPay;
 
@@ -76,10 +79,8 @@ public class ProductController {
     @PostMapping("/newEnergylist")
     @ApiOperation("新能源列表")
     public ResponseInfo<List<ProductEntity>> newEnergylist() {
-
         return ResponseInfo.success(productService.list(Wrappers.<ProductEntity>query().eq("type", 1).orderByAsc("price")));
     }
-
 
     @PostMapping("/villageList")
     @ApiOperation("村网建设列表")
@@ -99,14 +100,12 @@ public class ProductController {
         }).collect(Collectors.toList());
 
         return ResponseInfo.success(res);
-
     }
 
     @GetMapping("/productRule")
     @ApiOperation("产品奖励规则(村网建设才有)")
     @ApiImplicitParams({
             @ApiImplicitParam(value = "产品", name = "productId", dataType = "Integer", paramType = "query", required = true)})
-
     public ResponseInfo<List<ProductCycleRewardRuleEntity>> productRule(@RequestParam("productId") Integer productId) {
 
         return ResponseInfo.success(ruleService.list(Wrappers.<ProductCycleRewardRuleEntity>query().eq("product_id", productId).orderByAsc("cycle_index")));
@@ -124,22 +123,16 @@ public class ProductController {
         if (loginusr == null)
             return ResponseInfo.fail("用户不存在");
 
-
-
-
-
-
-
         BigDecimal price = product.getPrice();
         String wayCode = product.getPayType();
 
         UserProductEntity userProductEntity = new UserProductEntity();
         userProductEntity.setProductId(product.getId());
         userProductEntity.setUserId(loginusr.getId());
-        userProductEntity.setPurchaseStatus((byte) 1);
+
         userProductEntity.setPrice(price);
-        userProductEntity.setPurchaseTime(LocalDateTime.now());
-        userProductEntity.setName(product.getName());
+        userProductEntity.setPurchaseTime(TimeZoneUtil.now());
+        userProductEntity.setProductName(product.getName());
 
         if (wayCode.compareTo("ye") == 0) {
 
@@ -148,17 +141,23 @@ public class ProductController {
             if (status == 1) return ResponseInfo.fail("余额不足");
             if (status == -1) return ResponseInfo.fail("网络繁忙");
 
-
+            userProductEntity.setPurchaseStatus((byte) 2);
             userProductService.save(userProductEntity);
+
             rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
             rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userProductEntity);
 
             return ResponseInfo.success(new QieziPayResEntity(""));
+
         } else {
+
+            userProductEntity.setPurchaseStatus((byte) 1);
             userProductService.save(userProductEntity);
             return qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), price.intValue(), wayCode,
-                    UserCostMsg.Cost_Type_Card,
+                    UserQieziPayEntity.TransactionType_Product,
+                    UserCostMsg.Cost_Type_Product,
                     product.getId(),
+                    userProductEntity.getId(),
                     product.getName());
 
         }

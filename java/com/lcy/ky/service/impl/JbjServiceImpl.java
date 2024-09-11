@@ -9,6 +9,7 @@ import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.JbjService;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.lcy.ky.service.UserJbjIncomeService;
+import com.lcy.ky.utils.TimeZoneUtil;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,27 +32,27 @@ import static com.lcy.ky.rabbitmq.RabbitmqListen.Rabbit_ExchangeName;
 @Service
 public class JbjServiceImpl extends ServiceImpl<JbjMapper, JbjEntity> implements JbjService {
 
-    @Autowired
-    UserJbjIncomeService jbjIncomeService;
+//    @Autowired
+//    UserJbjIncomeService jbjIncomeService;
+//
+//    @Autowired
+//    RabbitTemplate rabbitTemplate;
 
-    @Autowired
-    RabbitTemplate rabbitTemplate;
-
-    @Override
-    public ResponseInfo pay(Integer userid, Integer jbjId, BigDecimal price) {
-
-        UserJbjIncomeEntity userJbjIncome = new UserJbjIncomeEntity();
-        userJbjIncome.setUserId(userid);
-        userJbjIncome.setIncomeTime(LocalDateTime.now());
-        userJbjIncome.setJbjId(jbjId);
-        userJbjIncome.setIncome(price.negate());
-        jbjIncomeService.save(userJbjIncome);
-
-        MyLogger.payLogger().info("健宝家缴费成功");
-
-        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userJbjIncome);
-
-        return ResponseInfo.success(new QieziPayResEntity(""));
-    }
+//    @Override
+//    public ResponseInfo pay(Integer userid, Integer jbjId, BigDecimal price) {
+//
+//        UserJbjIncomeEntity userJbjIncome = new UserJbjIncomeEntity();
+//        userJbjIncome.setUserId(userid);
+//        userJbjIncome.setIncomeTime(TimeZoneUtil.now());
+//        userJbjIncome.setJbjId(jbjId);
+//        userJbjIncome.setIncome(price.negate());
+//        jbjIncomeService.save(userJbjIncome);
+//
+//        MyLogger.payLogger().info("健宝家缴费成功");
+//
+//        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+//        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userJbjIncome);
+//
+//        return ResponseInfo.success(new QieziPayResEntity(""));
+//    }
 }

@@ -6,6 +6,7 @@ import com.lcy.ky.entity.*;
 import com.lcy.ky.rabbitmq.UserCashIncomeMsg;
 import com.lcy.ky.service.JbjService;
 import com.lcy.ky.service.UserJbjIncomeService;
+import com.lcy.ky.utils.TimeZoneUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -65,7 +66,7 @@ public class CycleIncomeSettlement {
 
         String logbase = "\njbj分红---> 用户:" + userInfoEntity.getName() + "-" + userInfoEntity.getUsername()
                 //+ "  上一次分红时间:" + (jbjNextIncomeTime == null ? "null" : jbjNextIncomeTime.format(df_time))
-                + "  当前时间:" + LocalDateTime.now().format(df_time);
+                + "  当前时间:" + TimeZoneUtil.now().format(df_time);
 
         logger.info(logbase);
         //缴费次数够了
@@ -75,75 +76,79 @@ public class CycleIncomeSettlement {
         if (jbjNextIncomeTime == null) {
 
             //产生下一次随机时间赋值， 如果为0 则是今天奖励
-            Random random = new Random();
-
+//            Random random = new Random();
             //需要+1计算，因为今天买的需要明天开始计数天数
-            int nextdays = 1 + random.nextInt(26);
+//            int nextdays = 5 + random.nextInt(26);
 
             LocalDateTime obtainTime = payList.get(jbjPayCount - 1).getIncomeTime();
-            LocalDateTime nextTime = obtainTime.plusDays(nextdays);
+            LocalDateTime nextTime = obtainTime.plusMonths(3);
             userInfoEntity.setJbjNextIncomeTime(nextTime);
 
             jbjNextIncomeTime = nextTime;
             //为1代表是购买的第二天分红，也就是今天，不需要记录，会到后边记录
-            if (nextdays > 1)
+//            if (nextdays > 1)
                 jbjIncomeUser.add(userInfoEntity);//
-        }
-
-        long days = ChronoUnit.DAYS.between(jbjNextIncomeTime.toLocalDate(), LocalDateTime.now().toLocalDate());
-
-        if (days < 0) {
-            logger.warn("\n未到分红时间,分红时间--->" + jbjNextIncomeTime.format(df_time));
-            return;
-        }
-
-        //领取次数
-        List<UserJbjIncomeEntity> obtainList = jbjIncomeRecord.stream().filter(item -> item.getIncome().doubleValue() > 0).collect(Collectors.toList());
-
-        if (obtainList.size() >= maxObtainCount) {
+        }else
+        {
             logger.warn("---> 奖励领取完毕");
             return;
         }
 
+//        long days = ChronoUnit.DAYS.between(jbjNextIncomeTime.toLocalDate(), TimeZoneUtil.now().toLocalDate());
+//
+//        if (days < 0) {
+//            logger.warn("\n未到分红时间,分红时间--->" + jbjNextIncomeTime.format(df_time));
+//            return;
+//        }
+
+        //领取次数
+//        List<UserJbjIncomeEntity> obtainList = jbjIncomeRecord.stream().filter(item -> item.getIncome().doubleValue() > 0)
+//                .collect(Collectors.toList());
+//        if (obtainList.size() > 1) {
+//            logger.warn("---> 奖励领取完毕");
+//            return;
+//        }
 
         //时间条件满足则 开始计算分红
 
         //缴费的最后一个时间认为是计算收益的起始时间
-        LocalDateTime obtainTime = payList.get(jbjPayCount - 1).getIncomeTime();
+//        LocalDateTime obtainTime = payList.get(jbjPayCount - 1).getIncomeTime();
+//
+//        //领取次数就代表领了几次，也是从最后一次支付时间开始计算
+//        int obtsize = obtainList == null ? 0 : obtainList.size();
+//
+//        //下一次
+//        LocalDateTime nextObatinStartT = obtainTime.plusMonths(obtsize + 1);
+//
+//        //产生下一次随机时间
+//        Random random = new Random();
+//        int nextdays = 1 + random.nextInt(26);
 
-        //领取次数就代表领了几次，也是从最后一次支付时间开始计算
-        int obtsize = obtainList == null ? 0 : obtainList.size();
-
-        //下一次
-        LocalDateTime nextObatinStartT = obtainTime.plusMonths(obtsize + 1);
-
-        //产生下一次随机时间
-        Random random = new Random();
-        int nextdays = 1 + random.nextInt(26);
-        LocalDateTime nextTime = nextObatinStartT.plusDays(nextdays);
-
+//        LocalDateTime nextTime = jbjNextIncomeTime.plusMonths(3);
 
         UserJbjIncomeEntity jbjIncomeEntity = new UserJbjIncomeEntity();
-        jbjIncomeEntity.setIncomeTime(LocalDateTime.now());
+        jbjIncomeEntity.setIncomeTime(TimeZoneUtil.now());
         jbjIncomeEntity.setUserId(userInfoEntity.getId());
         jbjIncomeEntity.setJbjId(jbjEntity.getId());
-        jbjIncomeEntity.setIncome(jbjEntity.getCycleObtain());
+//        jbjIncomeEntity.setIncome(jbjEntity.getCycleObtain());
+        jbjIncomeEntity.setIncome(BigDecimal.valueOf(456000));
         jbjIncomeList.add(jbjIncomeEntity);
 
-        userInfoEntity.setJbjNextIncomeTime(nextTime);
+        userInfoEntity.setJbjNextIncomeTime(jbjNextIncomeTime);
 
         jbjIncomeUser.add(userInfoEntity);
         //发送到队列去计算jxb收益
         UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
         userJxbIncomeEntity.setUserId(userInfoEntity.getId());
-        userJxbIncomeEntity.setIncomeTime(LocalDateTime.now());
+        userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
         userJxbIncomeEntity.setType(UserJxbIncomeEntity.Type_JbjIncome);
-        userJxbIncomeEntity.setIncome(jbjEntity.getCycleObtain());
+//        userJxbIncomeEntity.setIncome(jbjEntity.getCycleObtain());
+        userJxbIncomeEntity.setIncome(BigDecimal.valueOf(456000));
         rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
         rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_JxbIncomeRouteKey, userJxbIncomeEntity);
 
 
-        logger.info("\n---> jbj计算收益的时间:" + obtainTime + " 上一个收益时间:" + jbjNextIncomeTime + "下一个收益时间:" + nextTime +
+        logger.info("\n---> jbj计算收益的时间: 上一个收益时间:" + jbjNextIncomeTime + "下一个收益时间:" + jbjNextIncomeTime +
                 "\n---> jbj收益:" + jbjEntity.getCycleObtain());
 
     }
@@ -157,7 +162,7 @@ public class CycleIncomeSettlement {
 
     void productIncome(UserInfoEntity userInfoEntity, List<UserProductEntity> incomeUserProduct, List<UserProductIncomeEntity> userProductIncomeEntities) {
 
-        LocalDateTime curTime = LocalDateTime.now();
+        LocalDateTime curTime = TimeZoneUtil.now();
 
         String logbase = "产品收益---> 用户:" + userInfoEntity.getName() + "-" + userInfoEntity.getUsername()
                 + "  当前时间:" + curTime.format(df_time);
@@ -180,7 +185,7 @@ public class CycleIncomeSettlement {
 
             UserProductIncomeEntity userProductIncome = new UserProductIncomeEntity();
             userProductIncome.setUserProductId(userProductEntity.getId());
-
+            userProductIncome.setIncome(BigDecimal.valueOf(0));
             if (pt.getType() == 1) {//到期返本,按天计算收益
 
 
@@ -260,10 +265,12 @@ public class CycleIncomeSettlement {
         }
 
         if (newIncome.doubleValue() > 0) {
+
+
             UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
             userJxbIncomeEntity.setUserId(userInfoEntity.getId());
 
-            userJxbIncomeEntity.setIncomeTime(LocalDateTime.now());
+            userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
             userJxbIncomeEntity.setType(UserJxbIncomeEntity.Type_Product);
             userJxbIncomeEntity.setIncome(newIncome);
             rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
@@ -278,11 +285,12 @@ public class CycleIncomeSettlement {
      */
     void initialShareIncome(UserInfoEntity userInfoEntity, List<UserShareEntity> incomeUserShare) {
 
-        LocalDateTime curTime = LocalDateTime.now();
+        LocalDateTime curTime = TimeZoneUtil.now();
         String logbase = "原始股收益---> 用户:" + userInfoEntity.getName() + "-" + userInfoEntity.getUsername()
                 + "  当前时间:" + curTime.format(df_time);
 
 
+        logger.info(logbase);
         List<UserShareEntity> shares = userInfoEntity.getShareList();
 
         //当前收益，未进行收益的总收益
@@ -322,7 +330,7 @@ public class CycleIncomeSettlement {
         if (newIncome.doubleValue() > 0) {
             UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
             userJxbIncomeEntity.setUserId(userInfoEntity.getId());
-            userJxbIncomeEntity.setIncomeTime(LocalDateTime.now());
+            userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
             userJxbIncomeEntity.setType(UserJxbIncomeEntity.Type_InitialShare);
             userJxbIncomeEntity.setIncome(newIncome);
             rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
@@ -343,7 +351,7 @@ public class CycleIncomeSettlement {
 
         BigDecimal newIncome = BigDecimal.valueOf(0);
 
-        LocalDateTime curTime = LocalDateTime.now();
+        LocalDateTime curTime = TimeZoneUtil.now();
 
         String logbase = "卡收益---> 用户:" + userInfoEntity.getName() + "-" + userInfoEntity.getUsername()
                 + "  当前时间:" + curTime.format(df_time);
@@ -389,7 +397,7 @@ public class CycleIncomeSettlement {
                     " 计算索引:" + cycleIndex);
             if (cycleIndex == 0) continue;
             UserCardIncomeEntity userCardIncomeEntity = new UserCardIncomeEntity();
-            userCardIncomeEntity.setUserCardId(userCard.getCardId());
+            userCardIncomeEntity.setUserCardId(userCard.getId());
             userCardIncomeEntity.setIncomeCycleIndex(cycleIndex);
 
 
@@ -422,7 +430,7 @@ public class CycleIncomeSettlement {
         if (newIncome.doubleValue() > 0) {
             UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
             userJxbIncomeEntity.setUserId(userInfoEntity.getId());
-            userJxbIncomeEntity.setIncomeTime(LocalDateTime.now());
+            userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
             userJxbIncomeEntity.setType(UserJxbIncomeEntity.Type_Card);
             userJxbIncomeEntity.setIncome(newIncome);
             rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
@@ -433,10 +441,13 @@ public class CycleIncomeSettlement {
 
     int balanceIncome(UserInfoEntity userInfoEntity) {
 
-
+        String logbase = "余额收益---> 用户:" + userInfoEntity.getName() + "-" + userInfoEntity.getUsername()+"-"
+                +userInfoEntity.getId()
+                + "  余额:" + userInfoEntity.getJxbBalance();
+        logger.info(logbase);
         UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
         userJxbIncomeEntity.setUserId(userInfoEntity.getId());
-        userJxbIncomeEntity.setIncomeTime(LocalDateTime.now());
+        userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
         userJxbIncomeEntity.setType(UserJxbIncomeEntity.Type_BalanceIncome);
 
         rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());

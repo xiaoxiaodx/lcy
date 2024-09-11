@@ -88,7 +88,7 @@ public class UserPromotionIncomeEntity implements Serializable {
     private BigDecimal promotionReward;
 
 
-    @ApiModelProperty("推广奖励")
+    @ApiModelProperty("推广时间")
     @TableField("create_time")
     private LocalDateTime createTime;
 

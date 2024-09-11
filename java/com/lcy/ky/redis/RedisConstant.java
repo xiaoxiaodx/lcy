@@ -17,6 +17,7 @@ public class RedisConstant {
 
     public static final String Key_Userinfo = "_userinfo"; //key是user_name,值是用户信息
 
+    public static final String Key_Withdrawal = "_withdrawal"; //key是user_name,值是用户信息
 
     public static final String Key_token_user = "token_username"; //key是user_name,值是用户信息
 
@@ -28,5 +29,8 @@ public class RedisConstant {
 
     public static final String User_SIgn = "user_sign_";//用户签到
 
+
+
+    public static final String User_Pay_Expire = "user_pay_expire_";//用户签到
 
 }

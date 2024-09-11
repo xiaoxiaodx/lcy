@@ -15,4 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/userProductEntity")
 public class UserProductController {
 
+
+
+
 }

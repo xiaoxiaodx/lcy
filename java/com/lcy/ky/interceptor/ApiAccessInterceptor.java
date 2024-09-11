@@ -37,7 +37,7 @@ public class ApiAccessInterceptor implements HandlerInterceptor {
             if (accessLimit != null) {
 //                3.2 ： 判断请求是否受限制
                 if (isLimit(request, accessLimit)) {
-                    render(response, "{\"code\":\"403\",\"message\":\"请求过快\"}");
+                    render(response, "{\"code\":\"403\",\"msg\":\"请求过快\"}");
                     return false;
                 }
             }
@@ -53,12 +53,12 @@ public class ApiAccessInterceptor implements HandlerInterceptor {
         String api_token_key = request.getServletPath() +"_accesslimit_"+ request.getHeader("token");
 
 
-        logger.info("限制判断:"+api_key+","+request.getHeader("token"));
+        //logger.info("限制判断:"+api_key+","+request.getHeader("token"));
 
         // 从缓存中获取，当前这个请求访问了几次
         Integer apiCount = (Integer) redisTemplate.opsForValue().get(api_key);
 
-        logger.info("api访问次数:"+apiCount);
+        //logger.info("api访问次数:"+apiCount);
 
         if (apiCount == null) {
             redisTemplate.opsForValue().set(api_key, 1, accessLimit.apiCycle(), TimeUnit.SECONDS);
@@ -71,7 +71,7 @@ public class ApiAccessInterceptor implements HandlerInterceptor {
         //从缓存中获取，当前这个token对应的请求访问了几次
         Integer apiTokenCount = (Integer) redisTemplate.opsForValue().get(api_token_key);
 
-        logger.info("当前token,api访问次数:"+apiTokenCount);
+        //logger.info("当前token,api访问次数:"+apiTokenCount);
         if (apiTokenCount == null) {
             //初始 次数
             redisTemplate.opsForValue().set(api_token_key, 1, accessLimit.apiTokenCycle(), TimeUnit.SECONDS);
@@ -84,7 +84,7 @@ public class ApiAccessInterceptor implements HandlerInterceptor {
             // 次数自增
             redisTemplate.opsForValue().increment(api_token_key);
         }
-        logger.info("逻辑结束！");
+        //logger.info("逻辑结束！");
         return false;
     }
 

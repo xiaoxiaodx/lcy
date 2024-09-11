@@ -7,6 +7,7 @@ import com.lcy.ky.pay.QieziPay;
 import com.lcy.ky.pay.QieziPayResEntity;
 import com.lcy.ky.rabbitmq.UserCostMsg;
 import com.lcy.ky.rabbitmq.UserIpoMsg;
+import com.lcy.ky.redis.RedisPayExpire;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
@@ -14,6 +15,7 @@ import com.lcy.ky.service.ShareService;
 import com.lcy.ky.service.UserQieziPayService;
 import com.lcy.ky.service.UserShareService;
 import com.lcy.ky.utils.AccessLimit;
+import com.lcy.ky.utils.TimeZoneUtil;
 import com.lcy.ky.valid.ValidtorGroup;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiOperation;
@@ -56,7 +58,8 @@ public class ShareController {
 
     @Autowired
     RedisUserinfo redisUserinfo;
-
+    @Autowired
+    RedisPayExpire redisPayExpire;
     @Autowired
     RabbitTemplate rabbitTemplate;
 
@@ -96,7 +99,7 @@ public class ShareController {
 //        UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
 //        if (qieziPayEntity != null)
 //            return ResponseInfo.fail("为保证资金安全,请完成上一笔支付!");
-
+//
 
         BigDecimal price = share.getPrice();
         String wayCode = share.getPayType();
@@ -104,25 +107,37 @@ public class ShareController {
         UserShareEntity userShareEntity = new UserShareEntity();
         userShareEntity.setShareId(share.getId());
         userShareEntity.setUserId(loginusr.getId());
-        userShareEntity.setPurchaseStatus((byte) 1);
+
         userShareEntity.setPrice(price);
-        userShareEntity.setPurchaseTime(LocalDateTime.now());
-        userShareEntity.setName("原始股-"+share.getInitialShareCount());
+        userShareEntity.setPurchaseTime(TimeZoneUtil.now());
+        userShareEntity.setShareName("原始股-" + share.getInitialShareCount());
 
         if (wayCode.compareTo("ye") == 0) {
 
             int status = mRedissonLock.payUserCash(loginusr.getId(), price);
-
             if (status == 1) return ResponseInfo.fail("余额不足");
             if (status == -1) return ResponseInfo.fail("网络繁忙");
-
+            userShareEntity.setPurchaseStatus((byte) 2);
             userShareService.save(userShareEntity);
+
+
+            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userShareEntity);
+
+            //产生的ipo
+            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_IpoIncomeRouteKey, new UserIpoMsg(loginusr.getId(),
+                    share.getIpoCount(),share.getInitialShareCount()));
+
+
             return ResponseInfo.success(new QieziPayResEntity(""));
         } else {
+            userShareEntity.setPurchaseStatus((byte) 1);
             userShareService.save(userShareEntity);
             return qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), price.intValue(), wayCode,
+                    UserQieziPayEntity.TransactionType_Product,
                     UserCostMsg.Cost_Type_Share,
                     share.getId(),
+                    userShareEntity.getId(),
                     "原始股:" + share.getInitialShareCount());
         }
 

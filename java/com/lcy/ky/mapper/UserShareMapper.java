@@ -17,6 +17,6 @@ import java.util.List;
  */
 public interface UserShareMapper extends BaseMapper<UserShareEntity> {
     int batchUpdateIncomeTime(List<UserShareEntity> list);
-
+    int batchUpdatePurchaseSucc(List<UserShareEntity> list);
     int batchInsert(List<UserShareEntity> list);
 }

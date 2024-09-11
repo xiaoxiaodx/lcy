@@ -70,7 +70,7 @@ public class TokenAuthenticationFilter extends BasicAuthenticationFilter {
         }
         //2.获取redis中存储的数据
         RedisUserInfoEntity userInfoEntity = redisUserinfo.getTokenUser(token);
-//        //3.判断是否为空,即是否为无效key
+        //3.判断是否为空,即是否为无效key
         if (userInfoEntity == null) {
             throw new AccountExpiredException("token 已过期");
         }

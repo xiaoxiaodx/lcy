@@ -51,7 +51,10 @@ public class MyRedissonLock {
         boolean issucc = false;
         try {
             if (lock.tryLock(2, TimeUnit.SECONDS)) {
-                redisUserinfo.setUserCash(String.valueOf(userid), cash);
+                //如果没有才设置过来，有就用现成的，因为在团队收益时（现金收益）会去加载现金
+                if(redisUserinfo.getUserCash(String.valueOf(userid)) == null) {
+                    redisUserinfo.setUserCash(String.valueOf(userid), cash);
+                }
                 issucc = true;
             }
         } catch (InterruptedException e) {
@@ -111,7 +114,7 @@ public class MyRedissonLock {
 
                 BigDecimal cashBalance = redisUserinfo.getUserCash(String.valueOf(userid));
 
-                if (cashBalance != null && cashBalance.compareTo(cash) > 0) {
+                if (cashBalance != null) {
 
                     BigDecimal result = cashBalance.add(cash);
 

@@ -15,8 +15,11 @@ import java.util.List;
  * @since 2024-01-11
  */
 public interface UserCardService extends IService<UserCardEntity> {
+
     int batchUpdateIncomeTime(List<UserCardEntity> list);
 
     int batchInsert(List<UserCardEntity> list);
+
+    int batchUpdatePurchaseSucc(List<UserCardEntity> list);
 
 }

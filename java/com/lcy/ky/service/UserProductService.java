@@ -1,5 +1,6 @@
 package com.lcy.ky.service;
 
+import com.lcy.ky.entity.UserCardEntity;
 import com.lcy.ky.entity.UserProductEntity;
 import com.baomidou.mybatisplus.extension.service.IService;
 
@@ -17,4 +18,5 @@ public interface UserProductService extends IService<UserProductEntity> {
     int batchUpdateIncomeTime(List<UserProductEntity> list);
 
     int batchInsert(List<UserProductEntity> list);
+    int batchUpdatePurchaseSucc(List<UserProductEntity> list);
 }

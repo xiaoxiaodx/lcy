@@ -51,6 +51,10 @@ public class SignInEntity implements Serializable {
     @JsonIgnore
     private Byte deleteFlag;
 
+    @ApiModelProperty("签到时间")
+    @TableField("create_time")
+    private LocalDateTime createTime;
+
     @ApiModelProperty("签到日期")
     @TableField("sign_in_date")
     @JsonFormat(pattern = "yyyy-MM-dd")

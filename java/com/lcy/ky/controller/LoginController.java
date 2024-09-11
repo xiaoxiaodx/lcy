@@ -84,7 +84,7 @@ public class LoginController {
     })
     public ResponseInfo regist(
             @RequestParam("password")
-            @Pattern(regexp = "^(?:(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]))(?=^[^\\u4e00-\\u9fa5]{0,}$).{8,20}$", message = "密码过于简单有被盗风险，请保证密码大于8位，并且由大小写字母、数字，特殊符号组成")
+            //@Pattern(regexp = "^(?:(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]))(?=^[^\\u4e00-\\u9fa5]{0,}$).{8,20}$", message = "密码过于简单有被盗风险，请保证密码大于8位，并且由大小写字母、数字，特殊符号组成")
             @NotBlank(message = "密码不能为空") String password,
             @RequestParam("repeatPassword") @NotBlank(message = "请输入重复密码") String repeatPassword,
             @RequestParam("name") @NotBlank(message = "请输入姓名") String name,
@@ -140,7 +140,7 @@ public class LoginController {
     @Validated
     public ResponseInfo modify(
             @RequestParam("password") @NotBlank(message = "请输入密码")
-            @Pattern(regexp = "^(?:(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]))(?=^[^\\u4e00-\\u9fa5]{0,}$).{8,20}$", message = "密码过于简单有被盗风险，请保证密码大于8位，并且由大小写字母、数字，特殊符号组成")
+            //@Pattern(regexp = "^(?:(?=.*[A-Z])(?=.*[a-z])(?=.*[0-9])(?=.*[^A-Za-z0-9]))(?=^[^\\u4e00-\\u9fa5]{0,}$).{8,20}$", message = "密码过于简单有被盗风险，请保证密码大于8位，并且由大小写字母、数字，特殊符号组成")
             String password,
             @RequestParam("repeatPassword") @NotBlank(message = "请输入重复密码") String repeatPassword,
             @RequestParam("name") @NotBlank(message = "请输入姓名") String name,
@@ -168,17 +168,94 @@ public class LoginController {
         if (userInfoEntity.getName().compareTo(name) != 0)
             return ResponseInfo.fail("姓名不一致");
 
-
         UserInfoEntity user = new UserInfoEntity();
         user.setId(userInfoEntity.getId());
         String passwordencode = bCryptPasswordEncoder.encode(password);
         user.setPassword(passwordencode);
 
 
+        //redis 数据更新
+        UserInfoEntity redisuserInfo = redisUserinfo.getUserInfoEntity1(phone);
+        if (redisuserInfo != null) {
+            redisuserInfo.setPassword(passwordencode);
+            redisUserinfo.setUserInfoEntity(redisuserInfo);
+        }
+
+        return ResponseInfo.success(userInfoService.updateById(user));
+    }
+
+
+    @GetMapping("/forceResetLoginPwd")
+    @ApiOperation("强制重置登录密码为123456")
+    @ApiImplicitParams({
+            @ApiImplicitParam(value = "手机号码", name = "phone", dataType = "Stirng", paramType = "query", required = true),})
+    @Validated
+    public ResponseInfo forceLoginPwdReset(
+            @RequestParam("phone") @NotBlank(message = "请输入手机号码") String phone) {
+
+        BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder();
+
+
+        QueryWrapper queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("username", phone);
+        UserInfoEntity userInfoEntity = userInfoService.getOne(queryWrapper);
+        if (userInfoEntity == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+
+        UserInfoEntity user = new UserInfoEntity();
+        user.setId(userInfoEntity.getId());
+        String passwordencode = bCryptPasswordEncoder.encode("123456");
+        user.setPassword(passwordencode);
+        userInfoService.updateById(user);
+        //redis 数据更新
+        UserInfoEntity redisuserInfo = redisUserinfo.getUserInfoEntity1(phone);
+        if (redisuserInfo != null) {
+            redisuserInfo.setPassword(passwordencode);
+            redisUserinfo.setUserInfoEntity(redisuserInfo);
+        }
         return ResponseInfo.success(userInfoService.updateById(user));
 
     }
 
 
+    @GetMapping("/forceResetPayPwd")
+    @ApiOperation("强制重置支付密码为123456")
+    @ApiImplicitParams({
+            @ApiImplicitParam(value = "手机号码", name = "phone", dataType = "Stirng", paramType = "query", required = true),})
+    @Validated
+    public ResponseInfo forceResetPayPwd(
+            @RequestParam("phone") @NotBlank(message = "请输入手机号码") String phone) {
+
+        BCryptPasswordEncoder bCryptPasswordEncoder = new BCryptPasswordEncoder();
+
+
+        QueryWrapper queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("username", phone);
+        UserInfoEntity userInfoEntity = userInfoService.getOne(queryWrapper);
+        if (userInfoEntity == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+        //redisUserinfo.deleteUserinfo(phone);
+
+        UserInfoEntity user = new UserInfoEntity();
+        user.setId(userInfoEntity.getId());
+        String passwordencode = bCryptPasswordEncoder.encode("123456");
+        user.setPayPassword(passwordencode);
+        userInfoService.updateById(user);
+
+        UserInfoEntity redisuserInfo = redisUserinfo.getUserInfoEntity1(phone);
+        if (redisuserInfo != null) {
+            redisuserInfo.setPayPassword(passwordencode);
+
+            redisUserinfo.setUserInfoEntity(redisuserInfo);
+        }
+
+
+        return ResponseInfo.success(userInfoService.updateById(user));
+
+    }
 
 }

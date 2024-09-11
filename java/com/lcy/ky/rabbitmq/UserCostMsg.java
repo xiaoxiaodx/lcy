@@ -12,7 +12,9 @@ import java.math.BigDecimal;
 @NoArgsConstructor
 public class UserCostMsg implements Serializable {
 
-    public static final int Cost_Type_Defalut = 0;
+    public static final int Cost_Type_Defalut = -1;
+
+    public static final int Cost_Type_Recharge = 0;//充值
     public static final int Cost_Type_Product = 1;
     public static final int Cost_Type_Share = 2;
     public static final int Cost_Type_Card = 3;

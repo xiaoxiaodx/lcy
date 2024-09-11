@@ -2,6 +2,7 @@ package com.lcy.ky.mapper;
 
 import com.lcy.ky.entity.UserCardEntity;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
+import com.lcy.ky.entity.UserJbjEntity;
 
 import java.util.List;
 
@@ -17,4 +18,6 @@ public interface UserCardMapper extends BaseMapper<UserCardEntity> {
 
     public int batchUpdateIncomeTime(List<UserCardEntity> list);
     int batchInsert(List<UserCardEntity> list);
+
+    int batchUpdatePurchaseSucc(List<UserCardEntity> list);
 }

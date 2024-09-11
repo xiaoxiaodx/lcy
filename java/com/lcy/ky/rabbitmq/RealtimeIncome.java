@@ -2,6 +2,7 @@ package com.lcy.ky.rabbitmq;
 
 import com.lcy.ky.entity.*;
 
+import com.lcy.ky.utils.TimeZoneUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -112,7 +113,7 @@ public class RealtimeIncome {
         signInEntity.setReward(signInincome);
         signInEntity.setUserId(userInfoEntity.getId());
         signInEntity.setAdditionalReward(signinExtra);
-
+        signInEntity.setCreateTime(signinTime);
         return signInEntity;
     }
 
@@ -195,7 +196,7 @@ public class RealtimeIncome {
         if (jxbIncome != null) {
             //将健享宝收益发出去计算
             jxbIncome.setIncome(money.multiply(prate));
-            jxbIncome.setIncomeTime(LocalDateTime.now());
+            jxbIncome.setIncomeTime(TimeZoneUtil.now());
             jxbIncome.setUserId(userInfo.getId());
             jxbIncome.setType(Type_Promotion);
             jxbIncome.setBalance(userInfo.getJxbBalance());
@@ -265,7 +266,7 @@ public class RealtimeIncome {
             userInfo.setMemberLevel("黄金会员");
         } else if (teamAchievement.compareTo(BigDecimal.valueOf(300000)) > 0 && teamAchievement.compareTo(BigDecimal.valueOf(1000000)) < 0) {
             //铂金
-            userInfo.setMemberLevel("白金会有");
+            userInfo.setMemberLevel("白金会员");
         } else {
             //砖石
             userInfo.setMemberLevel("钻石会员");

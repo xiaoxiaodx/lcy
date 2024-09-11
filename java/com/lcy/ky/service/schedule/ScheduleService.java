@@ -88,11 +88,15 @@ public class ScheduleService {
         List<UserInfoEntity> allUser = userInfoService.list();
 
         //用户产品
-        List<UserProductEntity> allUserProduct = userProductService.list();
-        //用户原始股
-        List<UserShareEntity> allUserShare = userShareService.list();
-        //用户卡
-        List<UserCardEntity> allUserCard = userCardService.list();
+        QueryWrapper queryWrapper = new QueryWrapper();
+        queryWrapper.eq("purchase_status",2);
+        //用户购买成功的产品
+        List<UserProductEntity> allUserProduct = userProductService.list(queryWrapper);
+        //用户购买成功的原始股
+        List<UserShareEntity> allUserShare = userShareService.list(queryWrapper);
+        //用户购买成功的卡
+        List<UserCardEntity> allUserCard = userCardService.list(queryWrapper);
+
         //所有产品
         List<ProductEntity> allProduct = productService.list();
         //所有原始股
@@ -120,9 +124,11 @@ public class ScheduleService {
                             .filter(item -> item.getProductId() == pe.getId()).collect(Collectors.toList());
                     pe.setRules(rules);
                 }
+
                 item1.setProduct(pe);
                 user.getProductList().add(item1);
             });
+
             allUserShare.stream().filter(item -> item
                     .getUserId().intValue() == user.getId().intValue()).forEach(item1 -> {
 
@@ -135,6 +141,7 @@ public class ScheduleService {
                 user.getShareList().add(item1);
 
             });
+
             allUserCard.stream().filter(item -> item
                     .getUserId().intValue() == user.getId().intValue()).forEach(item1 -> {
 
@@ -160,7 +167,6 @@ public class ScheduleService {
 //        QueryWrapper queryWrapper = new QueryWrapper();
 //        queryWrapper.eq("id", 1);
 //        GlobalParameterEntity globalParameter = globalParameterService.getOne(queryWrapper);
-
 
         //所有产生收益的用户产品
         List<UserProductEntity> incomeUserProductList = new ArrayList<>();

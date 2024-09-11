@@ -1,6 +1,7 @@
 package com.lcy.ky.config;
 
 import io.swagger.annotations.ApiOperation;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import springfox.documentation.builders.ApiInfoBuilder;
@@ -23,9 +24,14 @@ import java.util.List;
 @EnableSwagger2
 public class SwaggerConfig {
 
+
+    @Value("${swagger.enable}")
+    private Boolean enable;
     @Bean
     public Docket createRestApi() {
-        return new Docket(DocumentationType.SWAGGER_2).apiInfo(apiInfo()).select()
+        return new Docket(DocumentationType.SWAGGER_2)
+                .enable(enable)
+                .apiInfo(apiInfo()).select()
                 .apis(RequestHandlerSelectors.basePackage("com.lcy.ky.controller")).paths(PathSelectors.any())
                 .build().globalOperationParameters(setHeaderToken());
 

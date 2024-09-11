@@ -21,7 +21,7 @@ public enum ResponseCodeEnums {
 
     HTTP_STATUS_200(200, "Ok"),
     HTTP_STATUS_400(400, "Invalid data"),
-    HTTP_STATUS_401(401, "Unauthorized"),
+    HTTP_STATUS_401(401, "请重新登录!"),
     HTTP_STATUS_403(403, "Forbidden"),
     HTTP_STATUS_404(404, "Not Found"),
     HTTP_STATUS_500(500, "Internal Server Error");

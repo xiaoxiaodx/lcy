@@ -2,7 +2,14 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.lcy.ky.mapper.UserCardMapper">
 
-
+    <update id="batchUpdatePurchaseSucc" parameterType="java.util.List">
+        update ky_user_card
+        set purchase_status = 2
+        where id IN
+        <foreach collection="list" item="item" index="index" separator="," open="(" close=")">
+            #{item.id}
+        </foreach>
+    </update>
     <update id="batchUpdateIncomeTime" parameterType="java.util.List">
         update ky_user_card
         set pre_income_time = now()

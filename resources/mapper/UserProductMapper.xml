@@ -25,5 +25,12 @@
         </foreach>
     </insert>
 
-
+    <update id="batchUpdatePurchaseSucc" parameterType="java.util.List">
+        update ky_user_product
+        set purchase_status = 2
+        where id IN
+        <foreach collection="list" item="item" index="index" separator="," open="(" close=")">
+            #{item.id}
+        </foreach>
+    </update>
 </mapper>

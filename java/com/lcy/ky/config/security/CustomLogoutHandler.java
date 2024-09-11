@@ -2,6 +2,7 @@ package com.lcy.ky.config.security;
 
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.lcy.ky.entity.RedisUserInfoEntity;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.response.ResponseInfo;
 import lombok.SneakyThrows;
@@ -31,8 +32,14 @@ public class CustomLogoutHandler implements LogoutHandler {
             //1.获取到的token信息
             String token = request.getHeader("token");
             //2.使用token来删除redis数据
-            redisUserinfo.deleteToken(token);
+
 //        }
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+        if(loginusr != null)
+            redisUserinfo.deleteUserinfo(loginusr.getUsername());
+
+        redisUserinfo.deleteToken(token);
 
         response.setContentType("application/json;charset=utf-8");
         PrintWriter out = null;

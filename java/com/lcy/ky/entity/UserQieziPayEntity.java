@@ -36,6 +36,10 @@ public class UserQieziPayEntity implements Serializable {
 
     private static final long serialVersionUID = 1L;
 
+    //1代表充值 2代表提现 3代表购买产品
+    public final static Integer TransactionType_Recharge = 1;
+    public final static Integer TransactionType_Withdrawl = 2;
+    public final static Integer TransactionType_Product = 3;
     @TableId(value = "id", type = IdType.AUTO)
     private Integer id;
 
@@ -50,7 +54,7 @@ public class UserQieziPayEntity implements Serializable {
     @TableField("name")
     private String name;
 
-    @TableField("money")
+    @TableField("money") // 单位元
     private BigDecimal money;
 
     @ApiModelProperty(value = "用户订单号",hidden = true)
@@ -74,9 +78,9 @@ public class UserQieziPayEntity implements Serializable {
     @JsonIgnore
     private String payType;
 
-    @ApiModelProperty(value = "0：失败 1：成功 2：正在处理 3：处理超时,4:处理失败")
+    @ApiModelProperty(value = "0：发起支付失败 1：支付中 2：支付成功 3：未支付 4支付失败")
     @TableField("status")
-    private Integer status;
+    private Byte status;
 
     @ApiModelProperty(value = "购买的产品类型：0无,1产品，2原始股，3卡，4健宝家")
     @TableField("purchase_product_type")
@@ -85,6 +89,10 @@ public class UserQieziPayEntity implements Serializable {
     @ApiModelProperty(value = "购买的产品id")
     @TableField("purchase_product_id")
     Integer purchaseProductId;
+
+    @ApiModelProperty(value = "用户产品id")
+    @TableField("user_product_id")
+    Integer userProductId;
 
     @ApiModelProperty(value = "购买的产品名称")
     @TableField("purchase_product_name")

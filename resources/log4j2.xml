@@ -58,7 +58,7 @@
             </Policies>
         </RollingFile>
 
-        <!--注册日志-->
+        <!--茄子支付日志-->
         <RollingFile name="Qiezi" fileName="${LOG_PATH}/${APP_NAME}-qiezi.log" filePattern="${LOG_BACKUP_PATH}/$${date:yyyy-MM}/%d{yyyy-MM-dd}_qiezi_%i.log.zip">
             <PatternLayout pattern="${PATTERN_FILE}"/>
             <ThresholdFilter level="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
@@ -68,12 +68,21 @@
             </Policies>
         </RollingFile>
 
+
+        <!--强制支付成功日志-->
+        <RollingFile name="ForcePay" fileName="${LOG_PATH}/${APP_NAME}-forcepay.log" filePattern="${LOG_BACKUP_PATH}/$${date:yyyy-MM}/%d{yyyy-MM-dd}_forcepay_%i.log.zip">
+            <PatternLayout pattern="${PATTERN_FILE}"/>
+            <ThresholdFilter level="INFO" onMatch="ACCEPT" onMismatch="DENY"/>
+            <Policies>
+                <TimeBasedTriggeringPolicy/>
+                <SizeBasedTriggeringPolicy size="10MB"/>
+            </Policies>
+        </RollingFile>
     </Appenders>
 
 
     <!--Loggers配置-->
     <Loggers>
-
         <!--
         注意点:
         1. logger节点用来单独指定日志的形式，比如要为指定包下的class指定不同的日志级别等:
@@ -90,6 +99,10 @@
         </logger>
         <logger name="com.lcy.ky.entity.log.Qiezi" level="info" additivity="true">
             <AppenderRef ref="Qiezi"/>
+        </logger>
+
+        <logger name="com.lcy.ky.entity.log.ForcePay" level="info" additivity="true">
+            <AppenderRef ref="ForcePay"/>
         </logger>
         <root level="info">
             <AppenderRef ref="Console"/>

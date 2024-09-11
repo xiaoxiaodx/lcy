@@ -15,5 +15,5 @@ import java.math.BigDecimal;
  * @since 2024-01-11
  */
 public interface JbjService extends IService<JbjEntity> {
-    ResponseInfo pay(Integer userid, Integer jbjId, BigDecimal price);
+//    ResponseInfo pay(Integer userid, Integer jbjId, BigDecimal price);
 }

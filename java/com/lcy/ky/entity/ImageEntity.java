@@ -37,11 +37,9 @@ public class ImageEntity implements Serializable {
     @TableField("describes")
     private String describes;
 
-
     @TableField("name")
     @ApiModelProperty("图片名称")
     private String name;
-
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")

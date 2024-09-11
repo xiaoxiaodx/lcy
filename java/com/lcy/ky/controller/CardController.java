@@ -6,6 +6,7 @@ import com.lcy.ky.entity.*;
 import com.lcy.ky.pay.QieziPay;
 import com.lcy.ky.pay.QieziPayResEntity;
 import com.lcy.ky.rabbitmq.UserCostMsg;
+import com.lcy.ky.redis.RedisPayExpire;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
@@ -14,6 +15,7 @@ import com.lcy.ky.service.CardService;
 import com.lcy.ky.service.UserCardService;
 import com.lcy.ky.service.UserQieziPayService;
 import com.lcy.ky.utils.AccessLimit;
+import com.lcy.ky.utils.TimeZoneUtil;
 import com.lcy.ky.valid.ValidtorGroup;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -52,7 +54,6 @@ import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
 @Validated
 public class CardController {
 
-
     @Autowired
     CardService cardService;
 
@@ -62,6 +63,9 @@ public class CardController {
 
     @Autowired
     RedisUserinfo redisUserinfo;
+
+    @Autowired
+    RedisPayExpire redisPayExpire;
 
     @Autowired
     UserCardService userCardService;
@@ -120,11 +124,9 @@ public class CardController {
     public ResponseInfo purchase(HttpServletRequest request, @RequestBody
     @Validated(ValidtorGroup.purchase.class) CardEntity cardEntity) {
 
-
         String token = request.getHeader("token");
 
         RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-
 
 //        QueryWrapper queryWrapper = new QueryWrapper();
 //        queryWrapper.eq("user_id", loginusr.getId());
@@ -141,6 +143,8 @@ public class CardController {
         QueryWrapper queryWrapper = new QueryWrapper();
         queryWrapper.eq("user_id", loginusr.getId());
         queryWrapper.eq("card_id", cardEntity.getId());
+        queryWrapper.eq("purchase_status", 2);
+
         UserCardEntity userCardEntity = userCardService.getOne(queryWrapper);
         if (userCardEntity != null)
             return ResponseInfo.fail("只能购买一张卡");
@@ -152,10 +156,9 @@ public class CardController {
         userCardEntity = new UserCardEntity();
         userCardEntity.setCardId(cardEntity.getId());
         userCardEntity.setUserId(loginusr.getId());
-        userCardEntity.setPurchaseStatus((byte) 1);
         userCardEntity.setPrice(price);
-        userCardEntity.setPurchaseTime(LocalDateTime.now());
-        userCardEntity.setName(cardEntity.getName());
+        userCardEntity.setPurchaseTime(TimeZoneUtil.now());
+        userCardEntity.setCardName(cardEntity.getName());
 
 
         if (wayCode.compareTo("ye") == 0) {
@@ -164,22 +167,25 @@ public class CardController {
 
             if (status == 1) return ResponseInfo.fail("余额不足");
             if (status == -1) return ResponseInfo.fail("网络繁忙");
-
+            userCardEntity.setPurchaseStatus((byte) 2);
             userCardService.save(userCardEntity);
             rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
             rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, userCardEntity);
 
             return ResponseInfo.success(new QieziPayResEntity(""));
+
         } else {
+
+            userCardEntity.setPurchaseStatus((byte) 1);
             userCardService.save(userCardEntity);
             return qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), price.intValue(), wayCode,
+                    UserQieziPayEntity.TransactionType_Product,
                     UserCostMsg.Cost_Type_Card,
                     cardEntity.getId(),
+                    userCardEntity.getId(),
                     cardEntity.getName());
 
         }
-
-
     }
 
 

@@ -11,6 +11,15 @@
         </foreach>
     </update>
 
+    <update id="batchUpdatePurchaseSucc" parameterType="java.util.List">
+        update ky_user_share
+        set purchase_status = 2
+        where id IN
+        <foreach collection="list" item="item" index="index" separator="," open="(" close=")">
+            #{item.id}
+        </foreach>
+    </update>
+
     <insert id="batchInsert" parameterType="java.util.List">
         insert into ky_user_share
         (user_id,share_id,purchase_time,purchase_status)

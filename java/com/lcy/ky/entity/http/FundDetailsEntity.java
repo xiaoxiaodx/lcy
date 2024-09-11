@@ -23,4 +23,9 @@ public class FundDetailsEntity implements Serializable {
     @ApiModelProperty("时间")
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     LocalDateTime time;
+
+    @ApiModelProperty("状态")
+    @JsonFormat(pattern = "1:支付中 2:支付完成 3:支付完成")
+    Byte status;
+
 }

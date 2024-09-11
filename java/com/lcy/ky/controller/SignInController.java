@@ -11,6 +11,7 @@ import com.lcy.ky.rabbitmq.RealtimeIncome;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.SignInService;
+import com.lcy.ky.utils.TimeZoneUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
 import io.swagger.annotations.ApiImplicitParams;
@@ -71,7 +72,7 @@ public class SignInController {
             return ResponseInfo.fail("用户不存在");
 
 
-        LocalDateTime now = LocalDateTime.now();
+        LocalDateTime now = TimeZoneUtil.now();
 
         if(!redisUserinfo.isSign(token)){
             logger.info("签到:" + now.getYear() + "-" + now.getMonthValue() + "-" + now.getDayOfMonth());
@@ -83,7 +84,7 @@ public class SignInController {
         UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
         userJxbIncomeEntity.setUserId(loginusr.getId());
         userJxbIncomeEntity.setType(Type_SignIn);
-        userJxbIncomeEntity.setIncomeTime(LocalDateTime.now());
+        userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
         rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
         rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_JxbIncomeRouteKey, userJxbIncomeEntity);
 

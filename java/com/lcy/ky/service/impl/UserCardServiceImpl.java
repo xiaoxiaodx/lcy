@@ -33,4 +33,9 @@ public class UserCardServiceImpl extends ServiceImpl<UserCardMapper, UserCardEnt
     public int batchInsert(List<UserCardEntity> list) {
         return userCardMapper.batchInsert(list);
     }
+
+    @Override
+    public int batchUpdatePurchaseSucc(List<UserCardEntity> list) {
+        return userCardMapper.batchUpdatePurchaseSucc(list);
+    }
 }
