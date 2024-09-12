@@ -90,24 +90,6 @@ public class UserInfoController {
     @Autowired
     MyRedissonLock myRedissonLock;
 
-    @Autowired
-    UserJbjService userJbjService;
-    @Autowired
-    UserProductService userProductService;
-    @Autowired
-    UserShareService userShareService;
-    @Autowired
-    UserCardService userCardService;
-
-
-    @Autowired
-    CardService cardService;
-    @Autowired
-    JbjService jbjService;
-    @Autowired
-    ProductService productService;
-    @Autowired
-    ShareService shareService;
 
 
     @Autowired
@@ -333,31 +315,31 @@ public class UserInfoController {
         return ResponseInfo.success("发起提现成功!");
     }
 
-    @GetMapping("/recharge")
-    @ApiOperation("充值")
-    @ApiImplicitParams({
-            @ApiImplicitParam(value = "money", name = "money", dataType = "Integer", paramType = "query", required = true),
-            @ApiImplicitParam(value = "支付参数,微信(wx) 支付宝(zfb) 银行卡(yhk)", name = "wayCode", dataType = "String", paramType = "query", required = true)
-    })
-    public ResponseInfo<QieziPayResEntity> recharge(HttpServletRequest request, @RequestParam("money") Integer money,
-                                                    @RequestParam("wayCode") String wayCode) {
-
-        String token = request.getHeader("token");
-        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-
-
-        if (loginusr == null)
-            return ResponseInfo.fail("用户不存在");
-        //接口编码:微信(wx) 支付宝(zfb) 银行卡(yhk)
-
-
-        //充值接口单位是分，入参 money是元
-        ResponseInfo res = qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), money,
-                wayCode, UserQieziPayEntity.TransactionType_Recharge, 0, 0, 0, "");
-
-
-        return res;
-    }
+//    @GetMapping("/recharge")
+//    @ApiOperation("充值")
+//    @ApiImplicitParams({
+//            @ApiImplicitParam(value = "money", name = "money", dataType = "Integer", paramType = "query", required = true),
+//            @ApiImplicitParam(value = "支付参数,微信(wx) 支付宝(zfb) 银行卡(yhk)", name = "wayCode", dataType = "String", paramType = "query", required = true)
+//    })
+//    public ResponseInfo<QieziPayResEntity> recharge(HttpServletRequest request, @RequestParam("money") Integer money,
+//                                                    @RequestParam("wayCode") String wayCode) {
+//
+//        String token = request.getHeader("token");
+//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+//
+//
+//        if (loginusr == null)
+//            return ResponseInfo.fail("用户不存在");
+//        //接口编码:微信(wx) 支付宝(zfb) 银行卡(yhk)
+//
+//
+//        //充值接口单位是分，入参 money是元
+//        ResponseInfo res = qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), money,
+//                wayCode, UserQieziPayEntity.TransactionType_Recharge, 0, 0, 0, "");
+//
+//
+//        return res;
+//    }
 
     @Autowired
     UserQieziPayService userQieziPayService;
@@ -380,92 +362,92 @@ public class UserInfoController {
         return ResponseInfo.success(userQieziPayService.list(queryWrapper));
     }
 
-
-    @PostMapping("/fundDetails")
-    @ApiOperation("资金明细")
-    public ResponseInfo<List<FundDetailsEntity>> fundDetails(HttpServletRequest request) {
-
-        String token = request.getHeader("token");
-        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-
-        if (loginusr == null)
-            return ResponseInfo.fail("用户不存在");
-
-        QueryWrapper queryWrapper = new QueryWrapper();
-        queryWrapper.eq("user_id", loginusr.getId());
-
-        List<UserShareEntity> userShareEntities = userShareService.list(queryWrapper);
-        List<UserProductEntity> userProductEntities = userProductService.list(queryWrapper);
-        List<UserCardEntity> userCardEntities = userCardService.list(queryWrapper);
-        List<UserJbjEntity> userJbjEntities = userJbjService.list(queryWrapper);
-        List<SignInEntity> signInEntities = signInService.list(queryWrapper);
-        queryWrapper.eq("transaction_type", 1);
-        List<UserQieziPayEntity> rechargeEntities = userQieziPayService.list(queryWrapper);//充值记录
-        //开运卡、股权认购、健享宝财富产品，家庭保障金
-
-        List<FundDetailsEntity> fundDetailsEntities = new ArrayList<>();
-
-        userShareEntities.stream().forEach(item -> {
-            FundDetailsEntity f = new FundDetailsEntity();
-            f.setTime(item.getPurchaseTime());
-            f.setMoney(item.getPrice());
-            f.setType("股权认购");
-            f.setName(item.getShareName());
-            f.setStatus(item.getPurchaseStatus());
-            fundDetailsEntities.add(f);
-        });
-        userProductEntities.stream().forEach(item -> {
-            FundDetailsEntity f = new FundDetailsEntity();
-            f.setTime(item.getPurchaseTime());
-            f.setMoney(item.getPrice());
-            f.setType("健享宝财富产品");
-            f.setName(item.getProductName());
-            f.setStatus(item.getPurchaseStatus());
-            fundDetailsEntities.add(f);
-        });
-        userCardEntities.stream().forEach(item -> {
-            FundDetailsEntity f = new FundDetailsEntity();
-            f.setTime(item.getPurchaseTime());
-            f.setMoney(item.getPrice());
-            f.setType("开运卡");
-            f.setName(item.getCardName());
-            f.setStatus(item.getPurchaseStatus());
-            fundDetailsEntities.add(f);
-        });
-        userJbjEntities.stream().forEach(item -> {
-            FundDetailsEntity f = new FundDetailsEntity();
-            f.setTime(item.getPurchaseTime());
-            f.setMoney(item.getPrice());
-            f.setType("家庭保障金");
-            f.setName("家庭保障金");
-            f.setStatus(item.getPurchaseStatus());
-            fundDetailsEntities.add(f);
-        });
-        signInEntities.stream().forEach(item -> {
-            FundDetailsEntity f = new FundDetailsEntity();
-            f.setTime(item.getCreateTime());
-            f.setMoney(item.getReward());
-            f.setType("签到");
-            f.setName("签到");
-            f.setStatus((byte) 2);
-            fundDetailsEntities.add(f);
-        });
-
-        rechargeEntities.stream().forEach(item -> {
-            FundDetailsEntity f = new FundDetailsEntity();
-            f.setTime(item.getCreateTime());
-            f.setMoney(item.getMoney());
-            f.setType("充值");
-            f.setName("充值");
-            f.setStatus((item.getStatus()));
-            fundDetailsEntities.add(f);
-        });
-
-        List<FundDetailsEntity> res = fundDetailsEntities.stream().sorted(
-                Comparator.comparing(FundDetailsEntity::getTime).reversed()).collect(Collectors.toList());
-
-        return ResponseInfo.success(res);
-    }
+//
+//    @PostMapping("/fundDetails")
+//    @ApiOperation("资金明细")
+//    public ResponseInfo<List<FundDetailsEntity>> fundDetails(HttpServletRequest request) {
+//
+//        String token = request.getHeader("token");
+//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+//
+//        if (loginusr == null)
+//            return ResponseInfo.fail("用户不存在");
+//
+//        QueryWrapper queryWrapper = new QueryWrapper();
+//        queryWrapper.eq("user_id", loginusr.getId());
+//
+//        List<UserShareEntity> userShareEntities = userShareService.list(queryWrapper);
+//        List<UserProductEntity> userProductEntities = userProductService.list(queryWrapper);
+//        List<UserCardEntity> userCardEntities = userCardService.list(queryWrapper);
+//        List<UserJbjEntity> userJbjEntities = userJbjService.list(queryWrapper);
+//        List<SignInEntity> signInEntities = signInService.list(queryWrapper);
+//        queryWrapper.eq("transaction_type", 1);
+//        List<UserQieziPayEntity> rechargeEntities = userQieziPayService.list(queryWrapper);//充值记录
+//        //开运卡、股权认购、健享宝财富产品，家庭保障金
+//
+//        List<FundDetailsEntity> fundDetailsEntities = new ArrayList<>();
+//
+//        userShareEntities.stream().forEach(item -> {
+//            FundDetailsEntity f = new FundDetailsEntity();
+//            f.setTime(item.getPurchaseTime());
+//            f.setMoney(item.getPrice());
+//            f.setType("股权认购");
+//            f.setName(item.getShareName());
+//            f.setStatus(item.getPurchaseStatus());
+//            fundDetailsEntities.add(f);
+//        });
+//        userProductEntities.stream().forEach(item -> {
+//            FundDetailsEntity f = new FundDetailsEntity();
+//            f.setTime(item.getPurchaseTime());
+//            f.setMoney(item.getPrice());
+//            f.setType("健享宝财富产品");
+//            f.setName(item.getProductName());
+//            f.setStatus(item.getPurchaseStatus());
+//            fundDetailsEntities.add(f);
+//        });
+//        userCardEntities.stream().forEach(item -> {
+//            FundDetailsEntity f = new FundDetailsEntity();
+//            f.setTime(item.getPurchaseTime());
+//            f.setMoney(item.getPrice());
+//            f.setType("开运卡");
+//            f.setName(item.getCardName());
+//            f.setStatus(item.getPurchaseStatus());
+//            fundDetailsEntities.add(f);
+//        });
+//        userJbjEntities.stream().forEach(item -> {
+//            FundDetailsEntity f = new FundDetailsEntity();
+//            f.setTime(item.getPurchaseTime());
+//            f.setMoney(item.getPrice());
+//            f.setType("家庭保障金");
+//            f.setName("家庭保障金");
+//            f.setStatus(item.getPurchaseStatus());
+//            fundDetailsEntities.add(f);
+//        });
+//        signInEntities.stream().forEach(item -> {
+//            FundDetailsEntity f = new FundDetailsEntity();
+//            f.setTime(item.getCreateTime());
+//            f.setMoney(item.getReward());
+//            f.setType("签到");
+//            f.setName("签到");
+//            f.setStatus((byte) 2);
+//            fundDetailsEntities.add(f);
+//        });
+//
+//        rechargeEntities.stream().forEach(item -> {
+//            FundDetailsEntity f = new FundDetailsEntity();
+//            f.setTime(item.getCreateTime());
+//            f.setMoney(item.getMoney());
+//            f.setType("充值");
+//            f.setName("充值");
+//            f.setStatus((item.getStatus()));
+//            fundDetailsEntities.add(f);
+//        });
+//
+//        List<FundDetailsEntity> res = fundDetailsEntities.stream().sorted(
+//                Comparator.comparing(FundDetailsEntity::getTime).reversed()).collect(Collectors.toList());
+//
+//        return ResponseInfo.success(res);
+//    }
 
 
     @GetMapping("/resetpwd")
@@ -612,103 +594,103 @@ public class UserInfoController {
 
     }
 
-    @GetMapping("/productStatistics")
-    @ApiOperation("产品统计")
-    public ResponseInfo<List<ProductStatistics>> productStatistics(HttpServletRequest request) {
-
-
-        String token = request.getHeader("token");
-        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-
-        if (loginusr == null)
-            return ResponseInfo.fail("用户不存在");
-
-        QueryWrapper queryWrapper = new QueryWrapper<>();
-        queryWrapper.eq("user_id", loginusr.getId());
-        queryWrapper.eq("purchase_status", 2);
-
-        List<ProductStatistics> allStatistics = new ArrayList<>();
-
-        List<CardEntity> allCard = cardService.list();
-        List<ShareEntity> allShare = shareService.list();
-        List<ProductEntity> allProduct = productService.list();
-        //运龙卡
-        List<UserCardEntity> userCardList = userCardService.list(queryWrapper);
-        List<ProductStatistics> userCardStatistics = new ArrayList<>();
-
-        final Integer[] usercardTotal = {0};
-        userCardList.stream().collect(Collectors.groupingBy(UserCardEntity::getCardName, Collectors.summingInt(item -> 1)))
-                .entrySet().stream().sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
-                .forEach(entry -> {
-                            userCardStatistics.add(new ProductStatistics(entry.getKey(), entry.getValue() + "张"));
-                            usercardTotal[0] = (usercardTotal[0] + entry.getValue());
-                        }
-
-                );
-        ProductStatistics cardStatistic = new ProductStatistics("开运龙卡", usercardTotal[0] + "张");
-        cardStatistic.setProductStatistics(userCardStatistics);
-        allStatistics.add(cardStatistic);
-        allCard.stream().forEach(item -> {
-            List<ProductStatistics> eL = userCardStatistics.stream().filter(c -> c.getName().compareTo(item.getName()) == 0).collect(Collectors.toList());
-            if (eL == null || eL.isEmpty())//没有购买,则补全信息，数量为0
-                userCardStatistics.add(new ProductStatistics(item.getName(), 0 + "张"));
-        });
-
-        //原始股
-        List<UserShareEntity> userShareList = userShareService.list(queryWrapper);
-
-        List<ProductStatistics> userShareStatistics = new ArrayList<>();
-        final Integer[] userShareTotal = {0};
-        userShareList.stream().collect(Collectors.groupingBy(UserShareEntity::getShareName, Collectors.summingInt(item -> 1)))
-                .entrySet().stream().sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
-                .forEach(entry -> {
-                            userShareStatistics.add(new ProductStatistics(entry.getKey(), entry.getValue() + "份"));
-                            userShareTotal[0] = (userShareTotal[0] + entry.getValue());
-                        }
-                );
-        ProductStatistics shareStatistic = new ProductStatistics("健享宝原始股", userShareTotal[0] + "份");
-        shareStatistic.setProductStatistics(userShareStatistics);
-        allStatistics.add(shareStatistic);
-
-        allShare.stream().forEach(item -> {
-            List<ProductStatistics> eL = userShareStatistics.stream().filter(c -> c.getName().compareTo("原始股-" + item.getInitialShareCount()) == 0).collect(Collectors.toList());
-            if (eL == null || eL.isEmpty())//没有购买,则补全信息，数量为0
-                userShareStatistics.add(new ProductStatistics("原始股-" + item.getInitialShareCount(), 0 + "份"));
-        });
-
-        //健享财富理财产品
-        List<UserProductEntity> userProductList = userProductService.list(queryWrapper);
-        List<ProductStatistics> userProdcutStatistics = new ArrayList<>();
-        final Integer[] userProductTotal = {0};
-        userProductList.stream().collect(Collectors.groupingBy(UserProductEntity::getProductName, Collectors.summingInt(item -> 1)))
-                .entrySet().stream().sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
-                .forEach(entry -> {
-                            userProdcutStatistics.add(new ProductStatistics(entry.getKey(), entry.getValue() + "份"));
-                            userProductTotal[0] = (userProductTotal[0] + entry.getValue());
-                        }
-                );
-        ProductStatistics productStatistic = new ProductStatistics("健享财富理财产品", userProductTotal[0] + "份");
-        productStatistic.setProductStatistics(userProdcutStatistics);
-        allStatistics.add(productStatistic);
-
-        allProduct.stream().forEach(item -> {
-            List<ProductStatistics> eL = userProdcutStatistics.stream().filter(c -> c.getName().compareTo(item.getName()) == 0).collect(Collectors.toList());
-            if (eL == null || eL.isEmpty())//没有购买,则补全信息，数量为0
-                userProdcutStatistics.add(new ProductStatistics(item.getName(), 0 + "份"));
-        });
-
-        //健享宝家
-        List<UserJbjEntity> userJbjList = userJbjService.list(queryWrapper);
-        List<ProductStatistics> jbjStatistics = new ArrayList<>();
-        jbjStatistics.add(new ProductStatistics("家庭保障金", userJbjList.size() + "次"));
-        ProductStatistics userJbjStatistic = new ProductStatistics("健享宝家就医养老金", userJbjList.size() + "次");
-
-        userJbjStatistic.setProductStatistics(jbjStatistics);
-        allStatistics.add(userJbjStatistic);
-
-        return ResponseInfo.success(allStatistics);
-
-    }
+//    @GetMapping("/productStatistics")
+//    @ApiOperation("产品统计")
+//    public ResponseInfo<List<ProductStatistics>> productStatistics(HttpServletRequest request) {
+//
+//
+//        String token = request.getHeader("token");
+//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+//
+//        if (loginusr == null)
+//            return ResponseInfo.fail("用户不存在");
+//
+//        QueryWrapper queryWrapper = new QueryWrapper<>();
+//        queryWrapper.eq("user_id", loginusr.getId());
+//        queryWrapper.eq("purchase_status", 2);
+//
+//        List<ProductStatistics> allStatistics = new ArrayList<>();
+//
+//        List<CardEntity> allCard = cardService.list();
+//        List<ShareEntity> allShare = shareService.list();
+//        List<ProductEntity> allProduct = productService.list();
+//        //运龙卡
+//        List<UserCardEntity> userCardList = userCardService.list(queryWrapper);
+//        List<ProductStatistics> userCardStatistics = new ArrayList<>();
+//
+//        final Integer[] usercardTotal = {0};
+//        userCardList.stream().collect(Collectors.groupingBy(UserCardEntity::getCardName, Collectors.summingInt(item -> 1)))
+//                .entrySet().stream().sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
+//                .forEach(entry -> {
+//                            userCardStatistics.add(new ProductStatistics(entry.getKey(), entry.getValue() + "张"));
+//                            usercardTotal[0] = (usercardTotal[0] + entry.getValue());
+//                        }
+//
+//                );
+//        ProductStatistics cardStatistic = new ProductStatistics("开运龙卡", usercardTotal[0] + "张");
+//        cardStatistic.setProductStatistics(userCardStatistics);
+//        allStatistics.add(cardStatistic);
+//        allCard.stream().forEach(item -> {
+//            List<ProductStatistics> eL = userCardStatistics.stream().filter(c -> c.getName().compareTo(item.getName()) == 0).collect(Collectors.toList());
+//            if (eL == null || eL.isEmpty())//没有购买,则补全信息，数量为0
+//                userCardStatistics.add(new ProductStatistics(item.getName(), 0 + "张"));
+//        });
+//
+//        //原始股
+//        List<UserShareEntity> userShareList = userShareService.list(queryWrapper);
+//
+//        List<ProductStatistics> userShareStatistics = new ArrayList<>();
+//        final Integer[] userShareTotal = {0};
+//        userShareList.stream().collect(Collectors.groupingBy(UserShareEntity::getShareName, Collectors.summingInt(item -> 1)))
+//                .entrySet().stream().sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
+//                .forEach(entry -> {
+//                            userShareStatistics.add(new ProductStatistics(entry.getKey(), entry.getValue() + "份"));
+//                            userShareTotal[0] = (userShareTotal[0] + entry.getValue());
+//                        }
+//                );
+//        ProductStatistics shareStatistic = new ProductStatistics("健享宝原始股", userShareTotal[0] + "份");
+//        shareStatistic.setProductStatistics(userShareStatistics);
+//        allStatistics.add(shareStatistic);
+//
+//        allShare.stream().forEach(item -> {
+//            List<ProductStatistics> eL = userShareStatistics.stream().filter(c -> c.getName().compareTo("原始股-" + item.getInitialShareCount()) == 0).collect(Collectors.toList());
+//            if (eL == null || eL.isEmpty())//没有购买,则补全信息，数量为0
+//                userShareStatistics.add(new ProductStatistics("原始股-" + item.getInitialShareCount(), 0 + "份"));
+//        });
+//
+//        //健享财富理财产品
+//        List<UserProductEntity> userProductList = userProductService.list(queryWrapper);
+//        List<ProductStatistics> userProdcutStatistics = new ArrayList<>();
+//        final Integer[] userProductTotal = {0};
+//        userProductList.stream().collect(Collectors.groupingBy(UserProductEntity::getProductName, Collectors.summingInt(item -> 1)))
+//                .entrySet().stream().sorted(Collections.reverseOrder(Map.Entry.comparingByValue()))
+//                .forEach(entry -> {
+//                            userProdcutStatistics.add(new ProductStatistics(entry.getKey(), entry.getValue() + "份"));
+//                            userProductTotal[0] = (userProductTotal[0] + entry.getValue());
+//                        }
+//                );
+//        ProductStatistics productStatistic = new ProductStatistics("健享财富理财产品", userProductTotal[0] + "份");
+//        productStatistic.setProductStatistics(userProdcutStatistics);
+//        allStatistics.add(productStatistic);
+//
+//        allProduct.stream().forEach(item -> {
+//            List<ProductStatistics> eL = userProdcutStatistics.stream().filter(c -> c.getName().compareTo(item.getName()) == 0).collect(Collectors.toList());
+//            if (eL == null || eL.isEmpty())//没有购买,则补全信息，数量为0
+//                userProdcutStatistics.add(new ProductStatistics(item.getName(), 0 + "份"));
+//        });
+//
+//        //健享宝家
+//        List<UserJbjEntity> userJbjList = userJbjService.list(queryWrapper);
+//        List<ProductStatistics> jbjStatistics = new ArrayList<>();
+//        jbjStatistics.add(new ProductStatistics("家庭保障金", userJbjList.size() + "次"));
+//        ProductStatistics userJbjStatistic = new ProductStatistics("健享宝家就医养老金", userJbjList.size() + "次");
+//
+//        userJbjStatistic.setProductStatistics(jbjStatistics);
+//        allStatistics.add(userJbjStatistic);
+//
+//        return ResponseInfo.success(allStatistics);
+//
+//    }
 
 
     @Autowired
@@ -716,116 +698,116 @@ public class UserInfoController {
     @Autowired
     RabbitTemplate rabbitTemplate;
 
-    @GetMapping("/forcePay")
-    @ApiOperation("强制支付成功")
-    @ApiImplicitParams({
-            @ApiImplicitParam(value = "本系统订单号", name = "outTradeNo", dataType = "String", paramType = "query", required = true)
-    })
-    public ResponseInfo forcePay(HttpServletRequest request,
-                                 @RequestParam("outTradeNo")
-                                 @NotBlank(message = "订单号不能为空") String outTradeNo) {
-
-        String token = request.getHeader("token");
-        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-        if (loginusr == null)
-            return ResponseInfo.fail("用户不存在");
-
-        String[] strarr = outTradeNo.split("_");
-
-        String usrid = strarr[3];
-
-        MyLogger.forcePayLogger().info("------>>>>>>强制支付成功 :" + " outTradeNo:" + outTradeNo + " user_id:" + usrid);
-
-        QueryWrapper queryWrapper = new QueryWrapper();
-        queryWrapper.eq("appOrderNo", outTradeNo);
-        queryWrapper.eq("status", 3);
-        queryWrapper.eq("user_id", usrid);
-
-        UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
-
-        if (qieziPayEntity == null) {
-            MyLogger.forcePayLogger().info("不是超时的订单:" + outTradeNo);
-            return ResponseInfo.fail("不是超时的订单:" + outTradeNo);
-        }
-
-        qieziPayEntity.setStatus((byte) 2);
-        qieziPayEntity.setRemark("强制支付成功");
-        qieziPayService.saveOrUpdate(qieziPayEntity);
-
-
-        MyLogger.forcePayLogger().info("强制支付成功:" + outTradeNo);
-        //所有状态都为支付成功
-        byte tstate =2 ;
-
-        int ppt = qieziPayEntity.getPurchaseProductType();
-
-        if (ppt == UserCostMsg.Cost_Type_Recharge) {
-
-            BigDecimal yuan = qieziPayEntity.getMoney();
-            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashIncomeRouteKey,
-                    new UserCashIncomeMsg(Cash_Income_Type_Recharge, yuan, qieziPayEntity.getUserId()));
-
-        } else if (ppt == UserCostMsg.Cost_Type_Product) {
-
-            UserProductEntity entity = new UserProductEntity();
-            entity.setProductId(qieziPayEntity.getPurchaseProductId());
-            entity.setUserId(qieziPayEntity.getUserId());
-            entity.setPurchaseStatus(tstate);
-            entity.setPrice(qieziPayEntity.getMoney());
-            entity.setPurchaseTime(TimeZoneUtil.now());
-            entity.setProductName(qieziPayEntity.getPurchaseProductName());
-            entity.setId(qieziPayEntity.getUserProductId());
-
-            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-
-        } else if (ppt == UserCostMsg.Cost_Type_Share) {
-            UserShareEntity entity = new UserShareEntity();
-            entity.setShareId(qieziPayEntity.getPurchaseProductId());
-            entity.setUserId(qieziPayEntity.getUserId());
-            entity.setPurchaseStatus(tstate);
-            entity.setPrice(qieziPayEntity.getMoney());
-            entity.setPurchaseTime(TimeZoneUtil.now());
-            entity.setShareName(qieziPayEntity.getPurchaseProductName());
-            entity.setId(qieziPayEntity.getUserProductId());
-
-            //
-            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-            //产生的ipo
-            QueryWrapper qw = new QueryWrapper();
-            qw.eq("id", qieziPayEntity.getPurchaseProductId());
-            ShareEntity share = shareService.getOne(qw);
-            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_IpoIncomeRouteKey, new UserIpoMsg(
-                    qieziPayEntity.getUserId(),
-                    share.getIpoCount(), share.getInitialShareCount()));
-
-        } else if (ppt == UserCostMsg.Cost_Type_Jbj) {
-            UserJbjEntity entity = new UserJbjEntity();
-            entity.setJbjId(qieziPayEntity.getPurchaseProductId());
-            entity.setUserId(qieziPayEntity.getUserId());
-            entity.setPurchaseStatus(tstate);
-            entity.setPrice(qieziPayEntity.getMoney());
-            entity.setPurchaseTime(TimeZoneUtil.now());
-            entity.setId(qieziPayEntity.getUserProductId());
-            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-        } else if (ppt == UserCostMsg.Cost_Type_Card) {
-            UserCardEntity entity = new UserCardEntity();
-            entity.setId(qieziPayEntity.getUserProductId());
-            entity.setCardId(qieziPayEntity.getPurchaseProductId());
-            entity.setUserId(qieziPayEntity.getUserId());
-            entity.setPurchaseStatus(tstate);
-            entity.setPrice(qieziPayEntity.getMoney());
-            entity.setPurchaseTime(TimeZoneUtil.now());
-            entity.setCardName(qieziPayEntity.getPurchaseProductName());
-            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-        }
-
-
-        return ResponseInfo.success();
-    }
+//    @GetMapping("/forcePay")
+//    @ApiOperation("强制支付成功")
+//    @ApiImplicitParams({
+//            @ApiImplicitParam(value = "本系统订单号", name = "outTradeNo", dataType = "String", paramType = "query", required = true)
+//    })
+//    public ResponseInfo forcePay(HttpServletRequest request,
+//                                 @RequestParam("outTradeNo")
+//                                 @NotBlank(message = "订单号不能为空") String outTradeNo) {
+//
+//        String token = request.getHeader("token");
+//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+//        if (loginusr == null)
+//            return ResponseInfo.fail("用户不存在");
+//
+//        String[] strarr = outTradeNo.split("_");
+//
+//        String usrid = strarr[3];
+//
+//        MyLogger.forcePayLogger().info("------>>>>>>强制支付成功 :" + " outTradeNo:" + outTradeNo + " user_id:" + usrid);
+//
+//        QueryWrapper queryWrapper = new QueryWrapper();
+//        queryWrapper.eq("appOrderNo", outTradeNo);
+//        queryWrapper.eq("status", 3);
+//        queryWrapper.eq("user_id", usrid);
+//
+//        UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
+//
+//        if (qieziPayEntity == null) {
+//            MyLogger.forcePayLogger().info("不是超时的订单:" + outTradeNo);
+//            return ResponseInfo.fail("不是超时的订单:" + outTradeNo);
+//        }
+//
+//        qieziPayEntity.setStatus((byte) 2);
+//        qieziPayEntity.setRemark("强制支付成功");
+//        qieziPayService.saveOrUpdate(qieziPayEntity);
+//
+//
+//        MyLogger.forcePayLogger().info("强制支付成功:" + outTradeNo);
+//        //所有状态都为支付成功
+//        byte tstate =2 ;
+//
+//        int ppt = qieziPayEntity.getPurchaseProductType();
+//
+//        if (ppt == UserCostMsg.Cost_Type_Recharge) {
+//
+//            BigDecimal yuan = qieziPayEntity.getMoney();
+//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashIncomeRouteKey,
+//                    new UserCashIncomeMsg(Cash_Income_Type_Recharge, yuan, qieziPayEntity.getUserId()));
+//
+//        } else if (ppt == UserCostMsg.Cost_Type_Product) {
+//
+//            UserProductEntity entity = new UserProductEntity();
+//            entity.setProductId(qieziPayEntity.getPurchaseProductId());
+//            entity.setUserId(qieziPayEntity.getUserId());
+//            entity.setPurchaseStatus(tstate);
+//            entity.setPrice(qieziPayEntity.getMoney());
+//            entity.setPurchaseTime(TimeZoneUtil.now());
+//            entity.setProductName(qieziPayEntity.getPurchaseProductName());
+//            entity.setId(qieziPayEntity.getUserProductId());
+//
+//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+//
+//        } else if (ppt == UserCostMsg.Cost_Type_Share) {
+//            UserShareEntity entity = new UserShareEntity();
+//            entity.setShareId(qieziPayEntity.getPurchaseProductId());
+//            entity.setUserId(qieziPayEntity.getUserId());
+//            entity.setPurchaseStatus(tstate);
+//            entity.setPrice(qieziPayEntity.getMoney());
+//            entity.setPurchaseTime(TimeZoneUtil.now());
+//            entity.setShareName(qieziPayEntity.getPurchaseProductName());
+//            entity.setId(qieziPayEntity.getUserProductId());
+//
+//            //
+//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+//            //产生的ipo
+//            QueryWrapper qw = new QueryWrapper();
+//            qw.eq("id", qieziPayEntity.getPurchaseProductId());
+//            ShareEntity share = shareService.getOne(qw);
+//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_IpoIncomeRouteKey, new UserIpoMsg(
+//                    qieziPayEntity.getUserId(),
+//                    share.getIpoCount(), share.getInitialShareCount()));
+//
+//        } else if (ppt == UserCostMsg.Cost_Type_Jbj) {
+//            UserJbjEntity entity = new UserJbjEntity();
+//            entity.setJbjId(qieziPayEntity.getPurchaseProductId());
+//            entity.setUserId(qieziPayEntity.getUserId());
+//            entity.setPurchaseStatus(tstate);
+//            entity.setPrice(qieziPayEntity.getMoney());
+//            entity.setPurchaseTime(TimeZoneUtil.now());
+//            entity.setId(qieziPayEntity.getUserProductId());
+//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+//        } else if (ppt == UserCostMsg.Cost_Type_Card) {
+//            UserCardEntity entity = new UserCardEntity();
+//            entity.setId(qieziPayEntity.getUserProductId());
+//            entity.setCardId(qieziPayEntity.getPurchaseProductId());
+//            entity.setUserId(qieziPayEntity.getUserId());
+//            entity.setPurchaseStatus(tstate);
+//            entity.setPrice(qieziPayEntity.getMoney());
+//            entity.setPurchaseTime(TimeZoneUtil.now());
+//            entity.setCardName(qieziPayEntity.getPurchaseProductName());
+//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+//        }
+//
+//
+//        return ResponseInfo.success();
+//    }
 
 }

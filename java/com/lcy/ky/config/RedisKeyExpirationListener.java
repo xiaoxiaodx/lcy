@@ -18,14 +18,7 @@ public class RedisKeyExpirationListener extends KeyExpirationEventMessageListene
 
     @Autowired
     UserQieziPayService qieziPayService;
-    @Autowired
-    UserProductService userProductService;
-    @Autowired
-    UserJbjService userJbjService;
-    @Autowired
-    UserCardService userCardService;
-    @Autowired
-    UserShareService userShareService;
+
 
     public RedisKeyExpirationListener(RedisMessageListenerContainer listenerContainer) {
         super(listenerContainer);
@@ -75,28 +68,28 @@ public class RedisKeyExpirationListener extends KeyExpirationEventMessageListene
                     break;
                 case Cost_Type_Share:
 
-                    UserShareEntity shareEntity = new UserShareEntity();
-                    shareEntity.setId(userProductId);
-                    shareEntity.setPurchaseStatus((byte) 3);
-                    userShareService.updateById(shareEntity);
+//                    UserShareEntity shareEntity = new UserShareEntity();
+//                    shareEntity.setId(userProductId);
+//                    shareEntity.setPurchaseStatus((byte) 3);
+//                    userShareService.updateById(shareEntity);
                     break;
                 case Cost_Type_Card:
-                    UserCardEntity cardEntity = new UserCardEntity();
-                    cardEntity.setId(userProductId);
-                    cardEntity.setPurchaseStatus((byte) 3);
-                    userCardService.updateById(cardEntity);
+//                    UserCardEntity cardEntity = new UserCardEntity();
+//                    cardEntity.setId(userProductId);
+//                    cardEntity.setPurchaseStatus((byte) 3);
+//                    userCardService.updateById(cardEntity);
                     break;
                 case Cost_Type_Jbj:
-                    UserJbjEntity jbjEntity = new UserJbjEntity();
-                    jbjEntity.setId(userProductId);
-                    jbjEntity.setPurchaseStatus((byte) 3);
-                    userJbjService.updateById(jbjEntity);
+//                    UserJbjEntity jbjEntity = new UserJbjEntity();
+//                    jbjEntity.setId(userProductId);
+//                    jbjEntity.setPurchaseStatus((byte) 3);
+//                    userJbjService.updateById(jbjEntity);
                     break;
                 case Cost_Type_Product:
-                    UserProductEntity productEntity = new UserProductEntity();
-                    productEntity.setId(userProductId);
-                    productEntity.setPurchaseStatus((byte) 3);
-                    userProductService.updateById(productEntity);
+//                    UserProductEntity productEntity = new UserProductEntity();
+//                    productEntity.setId(userProductId);
+//                    productEntity.setPurchaseStatus((byte) 3);
+//                    userProductService.updateById(productEntity);
                     break;
             }
 

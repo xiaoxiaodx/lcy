@@ -17,6 +17,7 @@ import com.fasterxml.jackson.datatype.jsr310.deser.LocalDateTimeDeserializer;
 import com.fasterxml.jackson.datatype.jsr310.ser.LocalDateTimeSerializer;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
+import io.swagger.models.auth.In;
 import lombok.Getter;
 import lombok.Setter;
 import org.springframework.security.core.GrantedAuthority;
@@ -56,17 +57,14 @@ public class UserInfoEntity implements Serializable,UserDetails {
     private String payPassword;
 
 
-    @ApiModelProperty("角色")
-    @TableField("role")
-    private String role;
+//    @ApiModelProperty("角色")
+//    @TableField("role")
+//    private String role;
 
     @ApiModelProperty("会员名称")
     @TableField("member_level")
     private String memberLevel;
 
-    @ApiModelProperty("团队业绩")
-    @TableField("team_achievement")
-    private BigDecimal teamAchievement;
 
     @TableField("name")
     @ApiModelProperty("姓名")
@@ -100,88 +98,76 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @TableField("invitation_code")
     private String invitationCode;
 
-    @ApiModelProperty("原始股")
-    @TableField("initial_share")
-    private Long initialShare;
-
-    @ApiModelProperty("上市股")
-    @TableField("ipo")
-    private Long ipo;
-
-    @ApiModelProperty("jxb余额")
-    @TableField("jxb_balance")
-    private BigDecimal jxbBalance;
-
-
-    @ApiModelProperty("jbj收益")
-    @TableField("jbj_income")
-    private BigDecimal jbjIncome;
-
-    @ApiModelProperty("jbj下一个收益时间")
-    @TableField("jbj_next_income_time")
-    @JsonDeserialize(using = LocalDateTimeDeserializer.class)		// 反序列化
-    @JsonSerialize(using = LocalDateTimeSerializer.class)		// 序列化
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime jbjNextIncomeTime;
-
-    @ApiModelProperty("卡收益")
-    @TableField("card_income")
-    private BigDecimal cardIncome;
-
-    @ApiModelProperty("产品收益")
-    @TableField("product_income")
-    private BigDecimal productIncome;
-
-    @ApiModelProperty("原始股收益")
-    @TableField("share_income")
-    private BigDecimal shareIncome;
 
     @ApiModelProperty("签到收益")
     @TableField("sign_in_income")
     private BigDecimal signInIncome;
 
 
-    @ApiModelProperty("现金余额")
-    @TableField("cash_balance")
-    private BigDecimal cashBalance;
+//    @ApiModelProperty(value = "上一次签到时间",hidden = true)
+//    @TableField("signin_pre_time")
+//    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+//    private LocalDateTime signinPreTime;
+
+    @ApiModelProperty(value = "连续签到天数",hidden = true)
+    @TableField("signin_lasts_days")
+    private Integer signinLastsDays;
+
+    @ApiModelProperty("推广收益")
+    @TableField("promote_income")
+    private Integer promoteIncome;
 
 
-    @ApiModelProperty("总签到次数")
-    @TableField("sign_in_count")
-    private Integer signInCount;
+    @ApiModelProperty("提现")
+    @TableField("withdrawal")
+    private Integer withdrawal;
+
+    @ApiModelProperty("福袋数量")
+    @TableField("fudai_count")
+    private Integer fudaiCount;
+
+    @ApiModelProperty("福袋今日收益")
+    @TableField("fudai_income_daily")
+    private Integer fudaiIncomeDaily;
+
+    @ApiModelProperty("福袋收益")
+    @TableField("fudai_income")
+    private Integer fudaiIncome;
+
+    @ApiModelProperty("理财数量")
+    @TableField("lichai_count")
+    private Integer lichaiCount;
+
+
+    @ApiModelProperty("理财日收益")
+    @TableField("lichai_income_daily")
+    private Integer lichaiIncomeDaily;
+
+    @ApiModelProperty("理财收益")
+    @TableField("lichai_income")
+    private Integer lichaiIncome;
+
+    @ApiModelProperty("股份数量")
+    @TableField("share_count")
+    private Integer shareCount;
+
+
+    @ApiModelProperty("股份日分红")
+    @TableField("share_income_daily")
+    private Integer shareIncomeDaily;
+    @ApiModelProperty("股份分红")
+    @TableField("share_income")
+    private Integer shareIncome;
 
     @ApiModelProperty("拉黑状态,0正常 1提现拉黑")
     @TableField("black_status")
     private Integer blackStatus;
 
 
-    @ApiModelProperty(value = "上一次签到时间",hidden = true)
-    @TableField("signin_pre_time")
-    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
-    private LocalDateTime signinPreTime;
-
-    @ApiModelProperty(value = "连续签到天数",hidden = true)
-    @TableField("signin_lasts_days")
-    private Integer signinLastsDays;
-
-
-
-
     @TableField(exist = false)
     @ApiModelProperty(hidden = true)
     private String token;
 
-    @ApiModelProperty(value = "产品列表",hidden = true)
-    @TableField(exist = false)
-    private List<UserProductEntity> productList;
-
-    @ApiModelProperty(value = "原始股列表",hidden = true)
-    @TableField(exist = false)
-    private List<UserShareEntity> shareList;
-
-    @ApiModelProperty(value = "卡列表",hidden = true)
-    @TableField(exist = false)
-    private List<UserCardEntity> cardList;
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")

@@ -1,19 +1,14 @@
 spring:
   application:
-    name: rtcm-account
+    name: lt
   datasource:
     username: root
     password: Zp123456
-    url: jdbc:mysql://192.168.10.180:3306/ky?serverTimezone=UTC&useUnicode=true&characterEncoding=utf-8
+    url: jdbc:mysql://192.168.10.180:3306/lt
 #    username: lcy_dmj
 #    password: Lcy_Dmj@58[
 #    url: jdbc:mysql://18.143.127.211:3306/ky
     driver-class-name: com.mysql.cj.jdbc.Driver
-  jpa:
-    properties:
-      hibernate:
-        jdbc:
-          time_zone: Asia/Shanghai
   rabbitmq:
     host: 192.168.10.180
     port: 31234

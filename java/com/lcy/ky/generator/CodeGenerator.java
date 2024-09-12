@@ -11,16 +11,16 @@ import java.util.Collections;
 
 public class CodeGenerator {
 
-    static String sqlurl = "jdbc:mysql://154.88.26.220:3306/ky";
+    static String sqlurl = "jdbc:mysql://192.168.10.180:3306/lt";
     static String sqluser = "root";// 数据库账号
-    static String sqlpassword = "123456";// 数据库密码
+    static String sqlpassword = "Zp123456";// 数据库密码
 
     static String packetpath = "com.lcy.ky";//包路径
     static String outpath = "/src/main/java";// 指定输出目录
 
     static String mappath = "";
 
-    static String filter_table_pre = "ky_";
+    static String filter_table_pre = "lt_";
     static String mapxmlpath = "/src/main/resources/mapper";// 设置mapperXml生成路径
 //    static String[] tables = {
 //            "ky_card","ky_card_sale_record","ky_card_cycle_reward_rule",
@@ -31,7 +31,7 @@ public class CodeGenerator {
 //            "ky_share","ky_share_sale_record",
 //            "ky_sign_in","ky_sign_in_cycle_reward_rule",
 //            "ky_user_info"};// 设置需要生成的表名
-    static String[] tables = {"ky_user_jbj"};
+    static String[] tables = {"lt_fudai","lt_licai","lt_shareholding","lt_transaction_records","lt_promotion_income"};
     /**
      * 执行 run
      */

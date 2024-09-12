@@ -4,15 +4,10 @@ package com.lcy.ky.controller;
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.lcy.ky.entity.*;
 import com.lcy.ky.entity.log.Qiezi;
-import com.lcy.ky.pay.QieziPayParEntity;
 import com.lcy.ky.rabbitmq.UserCashIncomeMsg;
 import com.lcy.ky.rabbitmq.UserCostMsg;
 import com.lcy.ky.rabbitmq.UserIpoMsg;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
-import com.lcy.ky.response.ResponseInfo;
-import com.lcy.ky.service.CardService;
-import com.lcy.ky.service.ProductService;
-import com.lcy.ky.service.ShareService;
 import com.lcy.ky.service.UserQieziPayService;
 import com.lcy.ky.utils.TimeZoneUtil;
 import io.swagger.annotations.Api;
@@ -22,15 +17,9 @@ import org.slf4j.LoggerFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
-import javax.servlet.http.HttpServletRequest;
-import javax.validation.constraints.NotBlank;
-import javax.validation.constraints.Pattern;
 import java.math.BigDecimal;
-import java.sql.Wrapper;
-import java.time.LocalDateTime;
 
 import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
 import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.*;
@@ -48,12 +37,6 @@ public class PayController {
     @Autowired
     MyRedissonLock redissonLock;
 
-    @Autowired
-    CardService cardService;
-    @Autowired
-    ProductService productService;
-    @Autowired
-    ShareService shareService;
     @Autowired
     RabbitTemplate rabbitTemplate;
 
@@ -119,60 +102,15 @@ public class PayController {
 
             } else if (ppt == UserCostMsg.Cost_Type_Product) {
 
-                UserProductEntity entity = new UserProductEntity();
-                entity.setProductId(qieziPayEntity.getPurchaseProductId());
-                entity.setUserId(qieziPayEntity.getUserId());
-                entity.setPurchaseStatus(tstate);
-                entity.setPrice(qieziPayEntity.getMoney());
-                entity.setPurchaseTime(TimeZoneUtil.now());
-                entity.setProductName(qieziPayEntity.getPurchaseProductName());
-                entity.setId(qieziPayEntity.getUserProductId());
 
-                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
 
             } else if (ppt == UserCostMsg.Cost_Type_Share) {
-                UserShareEntity entity = new UserShareEntity();
-                entity.setShareId(qieziPayEntity.getPurchaseProductId());
-                entity.setUserId(qieziPayEntity.getUserId());
-                entity.setPurchaseStatus(tstate);
-                entity.setPrice(qieziPayEntity.getMoney());
-                entity.setPurchaseTime(TimeZoneUtil.now());
-                entity.setShareName(qieziPayEntity.getPurchaseProductName());
-                entity.setId(qieziPayEntity.getUserProductId());
 
-                //
-                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-                //产生的ipo
-                QueryWrapper qw=new QueryWrapper();
-                qw.eq("id",qieziPayEntity.getPurchaseProductId());
-                ShareEntity share = shareService.getOne(qw);
-                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_IpoIncomeRouteKey, new UserIpoMsg(
-                        qieziPayEntity.getUserId(),
-                        share.getIpoCount(), share.getInitialShareCount()));
 
             } else if (ppt == UserCostMsg.Cost_Type_Jbj) {
-                UserJbjEntity entity = new UserJbjEntity();
-                entity.setJbjId(qieziPayEntity.getPurchaseProductId());
-                entity.setUserId(qieziPayEntity.getUserId());
-                entity.setPurchaseStatus(tstate);
-                entity.setPrice(qieziPayEntity.getMoney());
-                entity.setPurchaseTime(TimeZoneUtil.now());
-                entity.setId(qieziPayEntity.getUserProductId());
-                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+
             } else if (ppt == UserCostMsg.Cost_Type_Card) {
-                UserCardEntity entity = new UserCardEntity();
-                entity.setId(qieziPayEntity.getUserProductId());
-                entity.setCardId(qieziPayEntity.getPurchaseProductId());
-                entity.setUserId(qieziPayEntity.getUserId());
-                entity.setPurchaseStatus(tstate);
-                entity.setPrice(qieziPayEntity.getMoney());
-                entity.setPurchaseTime(TimeZoneUtil.now());
-                entity.setCardName(qieziPayEntity.getPurchaseProductName());
-                rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-                rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
+
             }
 
         }
