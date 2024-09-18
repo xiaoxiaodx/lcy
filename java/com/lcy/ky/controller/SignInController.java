@@ -2,9 +2,11 @@ package com.lcy.ky.controller;
 
 import com.lcy.ky.entity.RedisUserInfoEntity;
 //import com.lcy.ky.rabbitmq.RealtimeIncome;
+import com.lcy.ky.rabbitmq.UserInfoChange;
 import com.lcy.ky.redis.RedisUserinfo;
 import com.lcy.ky.response.ResponseInfo;
 import com.lcy.ky.service.SignInService;
+import com.lcy.ky.utils.AccessLimit;
 import com.lcy.ky.utils.TimeZoneUtil;
 import io.swagger.annotations.Api;
 import io.swagger.annotations.ApiImplicitParam;
@@ -69,12 +71,10 @@ public class SignInController {
 
 
         //收益发送给rabbitmq去处理
-//        UserJxbIncomeEntity userJxbIncomeEntity = new UserJxbIncomeEntity();
-//        userJxbIncomeEntity.setUserId(loginusr.getId());
-//        userJxbIncomeEntity.setType(Type_SignIn);
-//        userJxbIncomeEntity.setIncomeTime(TimeZoneUtil.now());
-//        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_JxbIncomeRouteKey, userJxbIncomeEntity);
+
+        rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
+        rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_UserWithdrawalBalanceRouteKey,
+                new UserInfoChange(loginusr.getId(),"签到收益",1,2));
 
 
         return ResponseInfo.success();

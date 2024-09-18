@@ -49,7 +49,7 @@ public class UserWithdrawalEntity implements Serializable {
     @TableField("money")
     @Min(value = 100,message = "必须大于等于100",groups = ValidtorGroup.insert.class)
     @NotNull(message = "不能为空",groups = ValidtorGroup.insert.class)
-    private BigDecimal money;
+    private Integer money;
 
     @ApiModelProperty("银行类型（中农工建）")
     @TableField("bank_type")

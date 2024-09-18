@@ -1,6 +1,7 @@
 package com.lcy.ky.config;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.lcy.ky.entity.*;
 import com.lcy.ky.service.*;
 import org.slf4j.Logger;
@@ -12,12 +13,13 @@ import org.springframework.data.redis.listener.RedisMessageListenerContainer;
 import org.springframework.stereotype.Component;
 
 import static com.lcy.ky.rabbitmq.UserCostMsg.*;
+import static com.lcy.ky.redis.RedisConstant.User_Pay_Expire;
 
 @Component
 public class RedisKeyExpirationListener extends KeyExpirationEventMessageListener {
 
     @Autowired
-    UserQieziPayService qieziPayService;
+    TransactionRecordsService transactionRecordsService;
 
 
     public RedisKeyExpirationListener(RedisMessageListenerContainer listenerContainer) {
@@ -29,71 +31,32 @@ public class RedisKeyExpirationListener extends KeyExpirationEventMessageListene
         String expiredKey = message.toString();
         // 在这里添加你的业务逻辑，比如清除相关数据或发送通知
         MyLogger.payExpireLogger().info("键过期：" + expiredKey);
-
-        if (expiredKey.contains("user_pay_expire_")) {
+        // 键 user_pay_expire_
+        if (expiredKey.contains(User_Pay_Expire)) {
             //获取支付id
 
             String[] contents = expiredKey.split("_");
-            Integer payid = Integer.valueOf(contents[3]);
-
-            QueryWrapper queryWrapper = new QueryWrapper();
-            queryWrapper.eq("id", payid);
-            UserQieziPayEntity qieziPay = qieziPayService.getOne(queryWrapper);
-            if (qieziPay == null) {
-                MyLogger.payLogger().warn("支付账单查询错误---- id:" + payid);
+            Integer payid = Integer.valueOf(contents[3]);//交易id
+            TransactionRecordsEntity tr = transactionRecordsService.getById(payid);
+            if (tr == null) {
+                MyLogger.payLogger().warn("交易账单查询错误---- id:" + payid);
                 return;
             }
 
-            if(qieziPay.getStatus() != 1)
-            {
+            if (tr.getTransactionStatus() != 1) {
                 MyLogger.payLogger().warn("已处理过的账单:" + payid);
                 return;
             }
 
-            //更新茄子支付状态
-            UserQieziPayEntity q = new UserQieziPayEntity();
-            q.setId(payid);
-            q.setStatus((byte) 3);
-            q.setRemark("未处理");
-            qieziPayService.updateById(q);
+            UpdateWrapper<TransactionRecordsEntity> updateWrapper = new UpdateWrapper();
+            updateWrapper.set("id", payid)
+                    .set("transaction_status", 5)
+                    .set("remarks", "交易超时");
 
-            Integer productType = qieziPay.getPurchaseProductType();
-            Integer userProductId = qieziPay.getUserProductId();
-
-
-            //更新用户产品购买状态
-            switch (productType) {
-                case Cost_Type_Recharge:
-                    //不用动上边状态更改了
-                    break;
-                case Cost_Type_Share:
-
-//                    UserShareEntity shareEntity = new UserShareEntity();
-//                    shareEntity.setId(userProductId);
-//                    shareEntity.setPurchaseStatus((byte) 3);
-//                    userShareService.updateById(shareEntity);
-                    break;
-                case Cost_Type_Card:
-//                    UserCardEntity cardEntity = new UserCardEntity();
-//                    cardEntity.setId(userProductId);
-//                    cardEntity.setPurchaseStatus((byte) 3);
-//                    userCardService.updateById(cardEntity);
-                    break;
-                case Cost_Type_Jbj:
-//                    UserJbjEntity jbjEntity = new UserJbjEntity();
-//                    jbjEntity.setId(userProductId);
-//                    jbjEntity.setPurchaseStatus((byte) 3);
-//                    userJbjService.updateById(jbjEntity);
-                    break;
-                case Cost_Type_Product:
-//                    UserProductEntity productEntity = new UserProductEntity();
-//                    productEntity.setId(userProductId);
-//                    productEntity.setPurchaseStatus((byte) 3);
-//                    userProductService.updateById(productEntity);
-                    break;
-            }
+            transactionRecordsService.update(null,updateWrapper);
 
         }
 
     }
+
 }

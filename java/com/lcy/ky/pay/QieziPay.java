@@ -3,26 +3,19 @@ package com.lcy.ky.pay;
 
 import com.alibaba.fastjson.JSON;
 import com.alibaba.fastjson.JSONObject;
-import com.lcy.ky.entity.UserQieziPayEntity;
+import com.lcy.ky.entity.TransactionRecordsEntity;
 import com.lcy.ky.entity.log.Qiezi;
-import com.lcy.ky.rabbitmq.RabbitmqListen;
-import com.lcy.ky.rabbitmq.UserCashIncomeMsg;
 import com.lcy.ky.redis.RedisPayExpire;
 import com.lcy.ky.redis.redisson.MyRedissonLock;
 import com.lcy.ky.response.ResponseInfo;
-import com.lcy.ky.service.UserQieziPayService;
+import com.lcy.ky.service.TransactionRecordsService;
+import com.lcy.ky.service.UserInfoService;
 import com.lcy.ky.utils.TimeZoneUtil;
 import lombok.Data;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.amqp.AmqpException;
-import org.springframework.amqp.core.Message;
-import org.springframework.amqp.core.MessageDeliveryMode;
-import org.springframework.amqp.core.MessagePostProcessor;
-import org.springframework.amqp.rabbit.connection.CorrelationData;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
-import org.springframework.amqp.support.converter.Jackson2JsonMessageConverter;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -37,11 +30,7 @@ import org.apache.commons.codec.digest.DigestUtils;
 
 import java.math.BigDecimal;
 import java.text.DecimalFormat;
-import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
-
-import static com.lcy.ky.rabbitmq.RabbitmqListen.*;
-import static com.lcy.ky.rabbitmq.UserCashIncomeMsg.Cash_Income_Type_Team;
 
 
 @Data
@@ -61,32 +50,126 @@ public class QieziPay {
     RabbitTemplate rabbitTemplate;
 
     @Autowired
-    UserQieziPayService userQieziPayService;
+    TransactionRecordsService transactionRecordsService;
 
     @Autowired
     MyRedissonLock redissonLock;
 
     @Autowired
     RedisPayExpire redisPayExpire;
-    public ResponseInfo<QieziPayResEntity> pay(
-            Integer userid,
-            String name,
-            String phone,
-            Integer tamount,//金额（元）
-            String twayCode,
-            Integer transactionType,
-            Integer purchaseProductType,//购买产品直接支付才有的2个参数
-            Integer purchaseProductId,
-            Integer userProductId,
-            String purchaseProductName) {
+
+    @Autowired
+    UserInfoService userInfoService;
+//    public ResponseInfo<QieziPayResEntity> pay(
+//            Integer userid,
+//            String name,
+//            String phone,
+//            Integer tamount,//金额（元）
+//            String twayCode,
+//            Integer transactionType,
+//            Integer purchaseProductType,//购买产品直接支付才有的2个参数
+//            Integer purchaseProductId,
+//            Integer userProductId,
+//            String purchaseProductName) {
+//
+//
+//        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+//        String tn = "lt_pay_" + TimeZoneUtil.now().format(formatter) + "_" + userid;
+//        HttpHeaders headers = new HttpHeaders();
+//        QieziPayParEntity qieziPayParEntity = new QieziPayParEntity();
+//        qieziPayParEntity.setOutTradeNo(tn);
+//        qieziPayParEntity.setAmount(tamount * 100);//元转分  *100
+//        qieziPayParEntity.setWayCode(twayCode);
+//
+//        String baseStr = "amount=" + qieziPayParEntity.getAmount()
+//                + "&body=" + qieziPayParEntity.getBody()
+//                + "&mchName=" + qieziPayParEntity.getMchName()
+//                + "&outTradeNo=" + qieziPayParEntity.getOutTradeNo()
+//                + "&upNotifyUrl=" + qieziPayParEntity.getUpNotifyUrl()
+//                + "&wayCode=" + qieziPayParEntity.getWayCode();
+//
+//        String string1 = baseStr + "&secret=44bbf38844e3459b9867d1a3db190327";
+//
+//        String sign = DigestUtils.md5Hex(string1).toUpperCase();
+//
+//        qieziPayParEntity.setSign(sign);
+//
+//        ResponseEntity response = restTemplate.exchange(payUrl, HttpMethod.POST, new HttpEntity(qieziPayParEntity, headers), String.class);
+//
+//        // {"tradeNo":"20240129153352661dy6","mchName":"baojia","outTradeNo":"ky_pay_20240129153352_2","amount":10000,"payUrl":"https://www.xiaobai2031.com/p2/350382024012950555557","tradeStatus":"WAIT","msg":"下单成功"}}
+//
+//        String requestpar = "发起支付 支付订单号:" + tn + "  金额:" + qieziPayParEntity.getAmount() + "回调地址:" + qieziPayParEntity.getUpNotifyUrl() + "  返回:" + response.getBody();
+//
+//        logger.info(requestpar);
+//
+//        String res = response.getBody().toString();
+//
+//        JSONObject json = JSON.parseObject(res);
+//
+//
+////        UserQieziPayEntity userQieziPayEntity = new UserQieziPayEntity();
+////        userQieziPayEntity.setUserId(userid);
+////        userQieziPayEntity.setAppOrderNo(qieziPayParEntity.getOutTradeNo());
+////        userQieziPayEntity.setMoney(BigDecimal.valueOf(tamount));
+////        userQieziPayEntity.setPhone(phone);
+////        userQieziPayEntity.setName(name);
+////        userQieziPayEntity.setTransactionType(transactionType);
+////        userQieziPayEntity.setPurchaseProductType(purchaseProductType);
+////        userQieziPayEntity.setPurchaseProductId(purchaseProductId);
+////        userQieziPayEntity.setPurchaseProductName(purchaseProductName);
+////        userQieziPayEntity.setUserProductId(userProductId);
+////        userQieziPayEntity.setCreateTime(TimeZoneUtil.now());
+//
+//        String msg = "";
+//        if (json.getInteger("code") == 200) {
+//
+//            JSONObject dataJson = json.getJSONObject("data");
+//            if (dataJson.containsKey("payUrl")) {
+//
+//                if(dataJson.containsKey("tradeNo")) {
+//                    userQieziPayEntity.setOrderNo(json.getString("tradeNo"));
+//                }
+//                userQieziPayEntity.setStatus((byte) 1);
+//                userQieziPayEntity.setRemark("正在支付");
+//
+//                userQieziPayService.save(userQieziPayEntity);
+//
+//                redisPayExpire.setPayExpire(userQieziPayEntity.getId());
+//                return ResponseInfo.success(new QieziPayResEntity(dataJson.getString("payUrl")));
+//            }
+//
+//        } else {
+//            msg = json.getString("msg");
+//        }
+//
+//
+//        userQieziPayEntity.setTransactionType(1);
+//        userQieziPayEntity.setStatus((byte) 0);
+//        if (transactionType == UserQieziPayEntity.TransactionType_Recharge)
+//            userQieziPayEntity.setRemark("发起充值失败");
+//        else if (transactionType == UserQieziPayEntity.TransactionType_Withdrawl)
+//            userQieziPayEntity.setRemark("发起提现失败");
+//        else if (transactionType == UserQieziPayEntity.TransactionType_Product)
+//            userQieziPayEntity.setRemark("发起购买产品失败");
+//        userQieziPayService.save(userQieziPayEntity);
+//
+//        return ResponseInfo.fail(msg);
+//    }
+
+    /**
+     * 1、做发起支付业务
+     * 2、保存支付记录
+     * 3、如果发起支付成功，则设置支付订单失效时间
+     * */
+    public ResponseInfo<QieziPayResEntity> pay(TransactionRecordsEntity te,String twayCode) {
 
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
-        String tn = "ky_pay_" + TimeZoneUtil.now().format(formatter) + "_" + userid;
+        String tn = "lt_pay_" + TimeZoneUtil.now().format(formatter) + "_" + te.getUserId();
         HttpHeaders headers = new HttpHeaders();
         QieziPayParEntity qieziPayParEntity = new QieziPayParEntity();
         qieziPayParEntity.setOutTradeNo(tn);
-        qieziPayParEntity.setAmount(tamount * 100);//元转分  *100
+        qieziPayParEntity.setAmount((int) (te.getTransactionMoney().doubleValue() * 100));//元转分  *100
         qieziPayParEntity.setWayCode(twayCode);
 
         String baseStr = "amount=" + qieziPayParEntity.getAmount()
@@ -115,34 +198,25 @@ public class QieziPay {
         JSONObject json = JSON.parseObject(res);
 
 
-        UserQieziPayEntity userQieziPayEntity = new UserQieziPayEntity();
-        userQieziPayEntity.setUserId(userid);
-        userQieziPayEntity.setAppOrderNo(qieziPayParEntity.getOutTradeNo());
-        userQieziPayEntity.setMoney(BigDecimal.valueOf(tamount));
-        userQieziPayEntity.setPhone(phone);
-        userQieziPayEntity.setName(name);
-        userQieziPayEntity.setTransactionType(transactionType);
-        userQieziPayEntity.setPurchaseProductType(purchaseProductType);
-        userQieziPayEntity.setPurchaseProductId(purchaseProductId);
-        userQieziPayEntity.setPurchaseProductName(purchaseProductName);
-        userQieziPayEntity.setUserProductId(userProductId);
-        userQieziPayEntity.setCreateTime(TimeZoneUtil.now());
-
         String msg = "";
+        te.setAppOrderNo(tn);
         if (json.getInteger("code") == 200) {
 
             JSONObject dataJson = json.getJSONObject("data");
             if (dataJson.containsKey("payUrl")) {
 
                 if(dataJson.containsKey("tradeNo")) {
-                    userQieziPayEntity.setOrderNo(json.getString("tradeNo"));
+                    te.setOrderNo(json.getString("tradeNo"));
                 }
-                userQieziPayEntity.setStatus((byte) 1);
-                userQieziPayEntity.setRemark("正在支付");
+                te.setTransactionStatus((byte) 1);
+                te.setRemarks("正在支付");
 
-                userQieziPayService.save(userQieziPayEntity);
+                transactionRecordsService.save(te);
+                redisPayExpire.setPayExpire(te.getId());
 
-                redisPayExpire.setPayExpire(userQieziPayEntity.getId());
+                //正在支付时要减去现金余额
+//                userInfoService.updateWithdrawal(te.getUserId(),-te.getTranactionMoney());
+
                 return ResponseInfo.success(new QieziPayResEntity(dataJson.getString("payUrl")));
             }
 
@@ -151,21 +225,14 @@ public class QieziPay {
         }
 
 
-        userQieziPayEntity.setTransactionType(1);
-        userQieziPayEntity.setStatus((byte) 0);
-        if (transactionType == UserQieziPayEntity.TransactionType_Recharge)
-            userQieziPayEntity.setRemark("发起充值失败");
-        else if (transactionType == UserQieziPayEntity.TransactionType_Withdrawl)
-            userQieziPayEntity.setRemark("发起提现失败");
-        else if (transactionType == UserQieziPayEntity.TransactionType_Product)
-            userQieziPayEntity.setRemark("发起购买产品失败");
-        userQieziPayService.save(userQieziPayEntity);
+        te.setTransactionStatus((byte) 0);
+        te.setRemarks("发起交易失败");
+        transactionRecordsService.save(te);
 
         return ResponseInfo.fail(msg);
     }
 
-
-    public void replacePay(String userid, String name, String banknumber, String bankname, String phone, BigDecimal money) {
+    public boolean replacePay(String userid, String name, String banknumber, String bankname, String phone, Double money) {
 
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
         String tn = "ky_" + TimeZoneUtil.now().format(formatter) + "_" + userid;
@@ -225,40 +292,25 @@ public class QieziPay {
 
         String res = response.getBody();
 
-        UserQieziPayEntity userQieziPayEntity = new UserQieziPayEntity();
-        userQieziPayEntity.setAppOrderNo(rp.getAppOrderNo());
-        userQieziPayEntity.setMoney(BigDecimal.valueOf(Double.valueOf(rp.getOrderAmt())));
-        userQieziPayEntity.setPhone(phone);
-        userQieziPayEntity.setName(name);
-        userQieziPayEntity.setTransactionType(2);
-        userQieziPayEntity.setUserId(Integer.valueOf(userid));
+        TransactionRecordsEntity te = new TransactionRecordsEntity();
+        te.setAppOrderNo(rp.getAppOrderNo());
+        te.setTransactionMoney(BigDecimal.valueOf(money));
+        te.setUserId(Integer.valueOf(userid));
+        te.setUserName(name);
+        te.setTransactionName("提现");
         JSONObject json = JSON.parseObject(res);
         if (json.getString("code").compareTo("0000") == 0) {
-            userQieziPayEntity.setRemark("提现中");
-            userQieziPayEntity.setStatus((byte) 1);
-            userQieziPayService.save(userQieziPayEntity);
-
-            //现金要减少，如果通知失败 要恢复这笔现金
-            redissonLock.payUserCash(Integer.valueOf(userid), money);
-            logger.info("redis中减少的现金金额:" + money);
-            //rabbit  代付结果检测
-//            MessagePostProcessor processor = new MessagePostProcessor() {
-//                @Override
-//                public Message postProcessMessage(Message message) throws AmqpException {
-//                    message.getMessageProperties().setDeliveryMode(MessageDeliveryMode.PERSISTENT);
-//                    message.getMessageProperties().setHeader("x-delay",  1000L);//6分钟
-//                    return message;
-//                }
-//            };
-//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//            rabbitTemplate.convertAndSend(Rabbit_Delay_Exchange_Name, RabbitmqListen.Rabbit_QieziChecktRouteKey,
-//                    userQieziPayEntity, processor);
+            te.setRemarks("提现中");
+            te.setTransactionStatus((byte) 1);
+            transactionRecordsService.save(te);
 
 
+            return true;
         } else {
-            userQieziPayEntity.setStatus((byte) 0);
-            userQieziPayEntity.setRemark("提现发起失败");
-            userQieziPayService.save(userQieziPayEntity);
+            te.setRemarks("提现发起失败");
+            te.setTransactionStatus((byte) 0);
+            transactionRecordsService.save(te);
+            return false;
         }
     }
 

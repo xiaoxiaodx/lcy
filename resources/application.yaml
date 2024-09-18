@@ -23,7 +23,7 @@ spring:
         acknowledge-mode: manual              # 消息开启手动确认
         default-requeue-rejected: true        # 拒绝消息是否重回队列
   redis:
-    host: 127.0.0.1
+    host: 192.168.10.180
     port: 6379
   mvc:
     async:

@@ -19,6 +19,8 @@ public class RedisConstant {
 
     public static final String Key_Withdrawal = "_withdrawal"; //key是user_name,值是用户信息
 
+    public static final String Key_Withdrawal_Balance = "_withdrawal_balance"; //key是user_name,值是用户信息
+
     public static final String Key_token_user = "token_username"; //key是user_name,值是用户信息
 
     public static final Integer token_timeout = 30; // 30 分钟

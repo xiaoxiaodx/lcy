@@ -174,7 +174,7 @@ public class LoginController {
         user.setPassword(passwordencode);
 
 
-        //redis 数据更新
+//        //redis 数据更新
         UserInfoEntity redisuserInfo = redisUserinfo.getUserInfoEntity1(phone);
         if (redisuserInfo != null) {
             redisuserInfo.setPassword(passwordencode);
@@ -209,7 +209,7 @@ public class LoginController {
         String passwordencode = bCryptPasswordEncoder.encode("123456");
         user.setPassword(passwordencode);
         userInfoService.updateById(user);
-        //redis 数据更新
+//        //redis 数据更新
         UserInfoEntity redisuserInfo = redisUserinfo.getUserInfoEntity1(phone);
         if (redisuserInfo != null) {
             redisuserInfo.setPassword(passwordencode);
@@ -244,7 +244,7 @@ public class LoginController {
         user.setId(userInfoEntity.getId());
         String passwordencode = bCryptPasswordEncoder.encode("123456");
         user.setPayPassword(passwordencode);
-        userInfoService.updateById(user);
+//        userInfoService.updateById(user);
 
         UserInfoEntity redisuserInfo = redisUserinfo.getUserInfoEntity1(phone);
         if (redisuserInfo != null) {

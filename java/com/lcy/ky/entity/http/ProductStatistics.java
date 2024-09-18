@@ -1,6 +1,7 @@
 package com.lcy.ky.entity.http;
 
 import io.swagger.annotations.ApiModelProperty;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
@@ -9,19 +10,18 @@ import java.util.List;
 
 @Data
 @NoArgsConstructor
-
+@AllArgsConstructor
 public class ProductStatistics implements Serializable {
 
-    @ApiModelProperty("分类名称")
+    @ApiModelProperty("名称")
     String name;
-    @ApiModelProperty("分类数量,带单位")
+    @ApiModelProperty("数量")
     String count;
 
-    List<ProductStatistics> ProductStatistics;
+    @ApiModelProperty("今日收益")
+    String dailyIncome;
 
-    public ProductStatistics(String name, String count) {
+    @ApiModelProperty("累计收益")
+    String totalIncome;
 
-        this.name = name;
-        this.count = count;
-    }
 }

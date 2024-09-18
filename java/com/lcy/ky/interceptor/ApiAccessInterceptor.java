@@ -1,7 +1,6 @@
 package com.lcy.ky.interceptor;
 
 
-
 import com.lcy.ky.utils.AccessLimit;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -23,6 +22,7 @@ public class ApiAccessInterceptor implements HandlerInterceptor {
     RedisTemplate redisTemplate;
 
     Logger logger = LoggerFactory.getLogger(this.getClass());
+
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {
 
@@ -48,43 +48,40 @@ public class ApiAccessInterceptor implements HandlerInterceptor {
 
     //判断请求是否受限
     public boolean isLimit(HttpServletRequest request, AccessLimit accessLimit) {
-        // 受限的redis 缓存key ,因为这里用浏览器做测试，我就用sessionid 来做唯一key,如果是app ,可以使用 用户ID 之类的唯一标识。
-        String api_key = request.getServletPath()+"_accesslimit";
-        String api_token_key = request.getServletPath() +"_accesslimit_"+ request.getHeader("token");
+        //定义访问受限的key
+        String api_key = request.getServletPath() + "_accesslimit";
+        String api_token_key = request.getServletPath() + "_accesslimit_" + request.getHeader("token");
 
+        //获取受限周期
+        int api_cycle = accessLimit.apiCycle();
+        int api_token_cycle = accessLimit.apiTokenCycle();
 
-        //logger.info("限制判断:"+api_key+","+request.getHeader("token"));
-
-        // 从缓存中获取，当前这个请求访问了几次
-        Integer apiCount = (Integer) redisTemplate.opsForValue().get(api_key);
-
-        //logger.info("api访问次数:"+apiCount);
-
-        if (apiCount == null) {
-            redisTemplate.opsForValue().set(api_key, 1, accessLimit.apiCycle(), TimeUnit.SECONDS);
-        }else {
-            if(apiCount.intValue()>=accessLimit.apiMaxCount())
-                return true;
-            redisTemplate.opsForValue().increment(api_key);
-        }
-
-        //从缓存中获取，当前这个token对应的请求访问了几次
-        Integer apiTokenCount = (Integer) redisTemplate.opsForValue().get(api_token_key);
-
-        //logger.info("当前token,api访问次数:"+apiTokenCount);
-        if (apiTokenCount == null) {
-            //初始 次数
-            redisTemplate.opsForValue().set(api_token_key, 1, accessLimit.apiTokenCycle(), TimeUnit.SECONDS);
-
-        } else {
-
-            if (apiTokenCount.intValue() >= accessLimit.apiTokenMaxCount()) {
-                return true;
+        if (api_cycle != 0) {//不为0才限制
+            // 从缓存中获取，当前这个请求访问了几次
+            Integer apiCount = (Integer) redisTemplate.opsForValue().get(api_key);
+            if (apiCount == null) {
+                //如果是空则表示初次访问，次数设为一次
+                redisTemplate.opsForValue().set(api_key, 1, accessLimit.apiCycle(), TimeUnit.SECONDS);
+            } else {
+                if (apiCount.intValue() >= accessLimit.apiMaxCount())
+                    return true;
+                redisTemplate.opsForValue().increment(api_key);
             }
-            // 次数自增
-            redisTemplate.opsForValue().increment(api_token_key);
         }
-        //logger.info("逻辑结束！");
+
+        if (api_token_cycle != 0) {
+            Integer apiTokenCount = (Integer) redisTemplate.opsForValue().get(api_token_key);
+            if (apiTokenCount == null) {
+                redisTemplate.opsForValue().set(api_token_key, 1, accessLimit.apiTokenCycle(), TimeUnit.SECONDS);
+            } else {
+                if (apiTokenCount.intValue() >= accessLimit.apiTokenMaxCount()) {
+                    return true;
+                }
+                // 次数自增
+                redisTemplate.opsForValue().increment(api_token_key);
+            }
+        }
+
         return false;
     }
 

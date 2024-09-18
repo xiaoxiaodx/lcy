@@ -18,7 +18,7 @@ public @interface AccessLimit {
      * @return
      */
     //    秒
-    int apiCycle() default 1;
+    int apiCycle() default 0;
 
     //    最大数量
     int apiMaxCount() default 1;
@@ -28,7 +28,7 @@ public @interface AccessLimit {
      *
      * @return
      */
-    int apiTokenCycle() default 1;
+    int apiTokenCycle() default 0;
 
     int apiTokenMaxCount() default 1;
 

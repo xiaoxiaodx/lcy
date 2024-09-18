@@ -57,9 +57,9 @@ public class UserInfoEntity implements Serializable,UserDetails {
     private String payPassword;
 
 
-//    @ApiModelProperty("角色")
-//    @TableField("role")
-//    private String role;
+    @ApiModelProperty("角色")
+    @TableField("role")
+    private String role;
 
     @ApiModelProperty("会员名称")
     @TableField("member_level")
@@ -113,31 +113,35 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @TableField("signin_lasts_days")
     private Integer signinLastsDays;
 
-    @ApiModelProperty("推广收益")
-    @TableField("promote_income")
-    private Integer promoteIncome;
+    @ApiModelProperty("团队/产品收益")
+    @TableField("team_product_income")
+    private BigDecimal teamProductIncome;
 
 
-    @ApiModelProperty("提现")
-    @TableField("withdrawal")
-    private Integer withdrawal;
+    @ApiModelProperty("提现余额")
+    @TableField("withdrawal_balance")
+    private BigDecimal WithdrawalBalance;
+
+    @ApiModelProperty("团队福袋激活数量")
+    @TableField("invatetion_active_count")
+    private Integer invatetionActiveCount;
 
     @ApiModelProperty("福袋数量")
     @TableField("fudai_count")
     private Integer fudaiCount;
 
-    @ApiModelProperty("福袋今日收益")
-    @TableField("fudai_income_daily")
-    private Integer fudaiIncomeDaily;
+    @ApiModelProperty("福袋累计金额")
+    @TableField("fudai_accumulate")
+    private Integer fudaiAccumulate;
 
-    @ApiModelProperty("福袋收益")
-    @TableField("fudai_income")
-    private Integer fudaiIncome;
+    @ApiModelProperty("福袋今日新增")
+    @TableField("fudai_increase_daily")
+    private Integer fudaiIncreaseDaily;
+
 
     @ApiModelProperty("理财数量")
     @TableField("lichai_count")
     private Integer lichaiCount;
-
 
     @ApiModelProperty("理财日收益")
     @TableField("lichai_income_daily")

@@ -45,46 +45,14 @@ public class RedisUserinfo {
     //登录时调用
     public UserInfoEntity getUserInfoEntity(String username) {
 
-
         UserInfoEntity userInfoEntity = (UserInfoEntity) redisUtils.getObject(username  + Key_Userinfo);
-
         if (userInfoEntity == null) {
             QueryWrapper queryWrapper = new QueryWrapper();
             queryWrapper.eq("username", username);
-            userInfoEntity = userInfoService.getOne(queryWrapper);
-            if (userInfoEntity != null) {
-
-//                redisUserInfoEntity = userInfoEntity2RedisUserInfoEntity(userInfoEntity);
-
-                redisUtils.setObject(username  + Key_Userinfo, userInfoEntity);
-
-                //将现金余额信息设置
-                String useridstr = String.valueOf(userInfoEntity.getId());
-
-                RLock lock = redissonClient.getLock("lock_Cash_" + useridstr);
-
-                try {
-                    if (lock.tryLock(2, TimeUnit.SECONDS)) {
-                        //如果没有才设置过来，有就用现成的，因为在团队收益时（现金收益）会去加载现金
-                        if(getUserCash(useridstr) == null) {
-                            setUserCash(useridstr, userInfoEntity.getCashBalance());
-                        }
-                    }
-                } catch (InterruptedException e) {
-                    throw new RuntimeException(e);
-                } finally {
-                    lock.unlock();
-                }
-
-
-//                myRedissonLock.setUserCash(userInfoEntity.getId(),userInfoEntity.getCashBalance());
-            }else
-                return null;
+            return userInfoService.getOne(queryWrapper);
         } else {
-
             //说有已经有人登录了， 需要删除之前的
             deleteToken(userInfoEntity.getToken());
-
         }
         //1.在这里生成token 并保存
         String token = UUID.randomUUID().toString();
@@ -94,6 +62,10 @@ public class RedisUserinfo {
 
         return userInfoEntity;
     }
+    //非登录使用
+    public UserInfoEntity getUserInfoEntity1(String username){
+        return (UserInfoEntity) redisUtils.getObject(username  + Key_Userinfo);
+    }
 
     //
     public void setUserInfoEntity(UserInfoEntity userInfoEntity){
@@ -101,9 +73,6 @@ public class RedisUserinfo {
     }
 
 
-    public UserInfoEntity getUserInfoEntity1(String username){
-        return (UserInfoEntity) redisUtils.getObject(username  + Key_Userinfo);
-    }
 
     RedisUserInfoEntity userInfoEntity2RedisUserInfoEntity(UserInfoEntity userInfo) {
 
@@ -147,6 +116,7 @@ public class RedisUserinfo {
 
 
 
+
     public void deleteToken(String token) {
 
         redisUtils.delete(token + Key_Userinfo);
@@ -164,55 +134,7 @@ public class RedisUserinfo {
     }
 
 
-    public BigDecimal getUserCash(String userid) {
 
-        Object userCash = redisUtils.getHashValue(User_Cash, userid);
-
-        //如果获取不到则 说明该用户没登录 则需要从数据库加载过来
-        if(userCash == null){
-
-            QueryWrapper queryWrapper = new QueryWrapper();
-            queryWrapper.eq("id", userid);
-            UserInfoEntity userInfoEntity = userInfoService.getOne(queryWrapper);
-
-            setUserCash(String.valueOf(userInfoEntity.getId()),userInfoEntity.getCashBalance());
-            return userInfoEntity.getCashBalance();
-        }
-
-        return new BigDecimal(userCash.toString());
-    }
-
-    public List<BigDecimal> getAllUserCash(List<String> ids) {
-
-
-//        List<String> allcash = (List<String>) redisUtils.multiGetHashValue(User_Cash, ids);
-
-        //这里需要一个个去确认redis中是否包含，因为团队奖励会涉及父级，如果他没有加载进来，则需要加载进来
-        List<BigDecimal> allcash1 = new ArrayList<>();
-        for (int i=0;i< ids.size();i++){
-
-            String tid = ids.get(i);
-
-//            BigDecimal cash = myRedissonLock.getUserCash(Integer.valueOf(tid));
-
-            RLock lock = redissonClient.getLock("lock_Cash_" + tid);
-            BigDecimal result = null;
-            try {
-                if (lock.tryLock(2, TimeUnit.SECONDS)) {
-                    result = getUserCash(tid);
-                }
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
-            } finally {
-                lock.unlock();
-            }
-
-            allcash1.add(result);
-        }
-
-
-        return allcash1;
-    }
 
 
     public void setUserCash(String userid, BigDecimal cash) {
