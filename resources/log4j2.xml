@@ -93,15 +93,15 @@
         2. root配置日志的根节点
         -->
 
-        <logger name="com.lcy.ky" level="info" additivity="true">
+        <logger name="com.lcy.lt" level="info" additivity="true">
             <AppenderRef ref="RollingFile"/>
             <AppenderRef ref="RollingFileError"/>
         </logger>
-        <logger name="com.lcy.ky.entity.log.Qiezi" level="info" additivity="true">
+        <logger name="com.lcy.lt.entity.log.Qiezi" level="info" additivity="true">
             <AppenderRef ref="Qiezi"/>
         </logger>
 
-        <logger name="com.lcy.ky.entity.log.ForcePay" level="info" additivity="true">
+        <logger name="com.lcy.lt.entity.log.ForcePay" level="info" additivity="true">
             <AppenderRef ref="ForcePay"/>
         </logger>
         <root level="info">
