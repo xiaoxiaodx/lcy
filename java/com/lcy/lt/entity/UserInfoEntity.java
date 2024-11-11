@@ -4,9 +4,11 @@ import com.baomidou.mybatisplus.annotation.*;
 
 import java.io.Serializable;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
@@ -82,14 +84,22 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @ApiModelProperty("手机号")
     private String phone;
 
-    @TableField("phone1")
-    @ApiModelProperty("手机号1")
-    private String phone1;
+    @TableField("addr")
+    @ApiModelProperty("地址")
+    private String addr;
+
+    @TableField("team_salary")
+    @ApiModelProperty("团长薪水")
+    private Integer teamSalary;
+
+
+    @TableField("team_salary_request_status")
+    @ApiModelProperty("团长薪水申请状态 0申请失败，1:申请中 2申请成功")
+    private Integer teamSalaryRequestStatus;
 
     @ApiModelProperty("邀请码")
     @TableField("invitation_code")
     private String invitationCode;
-
 
     @ApiModelProperty("签到收益")
     @TableField("sign_in_income")
@@ -101,7 +111,7 @@ public class UserInfoEntity implements Serializable,UserDetails {
 //    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
 //    private LocalDateTime signinPreTime;
 
-    @ApiModelProperty(value = "连续签到天数",hidden = true)
+    @ApiModelProperty(value = "连续签到天数")
     @TableField("signin_lasts_days")
     private Integer signinLastsDays;
 
@@ -155,6 +165,36 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @TableField("share_income")
     private Integer shareIncome;
 
+
+    @ApiModelProperty("定投数量")
+    @TableField("fund_investment_count")
+    private Integer fundInvestmentCount;
+    @ApiModelProperty("定投日收益")
+    @TableField("fund_investment_income_daily")
+    private Integer fundInvestmentIncomeDaily;
+
+    @ApiModelProperty("定投收益")
+    @TableField("fund_investment_income")
+    private Integer fundInvestmentIncome;
+
+    @ApiModelProperty("复投数量")
+    @TableField("fund_reinvestment_count")
+    private Integer fundReinvestmentCount;
+    @ApiModelProperty("复投日收益")
+    @TableField("fund_reinvestment_income_daily")
+    private Integer fundReinvestmentIncomeDaily;
+
+    @ApiModelProperty("复投收益")
+    @TableField("fund_reinvestment_income")
+    private Integer fundReinvestmentIncome;
+
+
+    @ApiModelProperty("基金余额")
+    @TableField("fund_balance")
+    private BigDecimal fundBalance;
+
+
+
     @ApiModelProperty("拉黑状态,0正常 1提现拉黑")
     @TableField("black_status")
     private Integer blackStatus;
@@ -164,6 +204,10 @@ public class UserInfoEntity implements Serializable,UserDetails {
     @ApiModelProperty(hidden = true)
     private String token;
 
+
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
+    @TableField("create_time")
+    private LocalDateTime createTime;
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")

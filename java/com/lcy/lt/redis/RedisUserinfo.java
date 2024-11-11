@@ -9,6 +9,7 @@ import org.redisson.api.RedissonClient;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import javax.annotation.Resource;
@@ -28,24 +29,29 @@ public class RedisUserinfo {
     @Autowired
     RedisUtils redisUtils;
 
-//    @Autowired
+    //    @Autowired
 //    MyRedissonLock myRedissonLock;
     @Autowired
     UserInfoService userInfoService;
 
     @Resource
     RedissonClient redissonClient;
+
+    @Autowired
+    RedisTemplate redisTemplate;
     //
     Logger logger = LoggerFactory.getLogger(this.getClass());
 
     //登录时调用
     public UserInfoEntity getUserInfoEntity(String username) {
 
-        UserInfoEntity userInfoEntity = (UserInfoEntity) redisUtils.getObject(username  + Key_Userinfo);
+        UserInfoEntity userInfoEntity = (UserInfoEntity) redisUtils.getObject(username + Key_Userinfo);
         if (userInfoEntity == null) {
             QueryWrapper queryWrapper = new QueryWrapper();
             queryWrapper.eq("username", username);
             userInfoEntity = userInfoService.getOne(queryWrapper);
+            if (userInfoEntity == null)
+                return null;
         } else {
             //说明有已经有人登录了， 需要删除之前的
             deleteToken(userInfoEntity.getToken());
@@ -54,20 +60,20 @@ public class RedisUserinfo {
         String token = UUID.randomUUID().toString();
         //更新新的token
         userInfoEntity.setToken(token);
-        redisUtils.setObject(username  + Key_Userinfo, userInfoEntity);
+        redisUtils.setObject(username + Key_Userinfo, userInfoEntity);
 
         return userInfoEntity;
     }
+
     //非登录使用
-    public UserInfoEntity getUserInfoEntity1(String username){
-        return (UserInfoEntity) redisUtils.getObject(username  + Key_Userinfo);
+    public UserInfoEntity getUserInfoEntity1(String username) {
+        return (UserInfoEntity) redisUtils.getObject(username + Key_Userinfo);
     }
 
     //
-    public void setUserInfoEntity(UserInfoEntity userInfoEntity){
-        redisUtils.setObject(userInfoEntity.getUsername()  + Key_Userinfo, userInfoEntity);
+    public void setUserInfoEntity(UserInfoEntity userInfoEntity) {
+        redisUtils.setObject(userInfoEntity.getUsername() + Key_Userinfo, userInfoEntity);
     }
-
 
 
     RedisUserInfoEntity userInfoEntity2RedisUserInfoEntity(UserInfoEntity userInfo) {
@@ -94,23 +100,25 @@ public class RedisUserinfo {
 
     public RedisUserInfoEntity getTokenUser(String token) {
 
-        RedisUserInfoEntity redisUserInfo = (RedisUserInfoEntity) redisUtils.getObject( token + Key_Userinfo);
+        RedisUserInfoEntity redisUserInfo = (RedisUserInfoEntity) redisUtils.getObject(token + Key_Userinfo);
         return redisUserInfo;
     }
 
+    //获取上一次累计的提现次数
+    public int getPreWithdrawalCount(String userid) {
 
-    public Boolean getWithdrawalLock(String token) {
 
-       boolean withdrawalLock =  redisUtils.hasKey(token+Key_Withdrawal);
+        Integer apiTokenCount = (Integer) redisTemplate.opsForValue().get(userid + Key_Withdrawal);
+        if (apiTokenCount == null) {
+            redisTemplate.opsForValue().set(userid + Key_Withdrawal, 1, 24, TimeUnit.HOURS);
+            apiTokenCount= 0;
+        } else {
+            // 次数自增
+            redisTemplate.opsForValue().increment(userid + Key_Withdrawal);
+        }
 
-       if(!withdrawalLock) {
-           redisUtils.setObject(token + Key_Withdrawal,new Object(), 24, TimeUnit.HOURS);
-       }
-
-       return withdrawalLock;
+        return apiTokenCount;
     }
-
-
 
 
     public void deleteToken(String token) {
@@ -128,9 +136,6 @@ public class RedisUserinfo {
 
         redisUtils.expire(token + Key_Userinfo, token_timeout, TimeUnit.MINUTES);
     }
-
-
-
 
 
     public void setUserCash(String userid, BigDecimal cash) {

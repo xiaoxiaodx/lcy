@@ -18,5 +18,6 @@ public interface SignInService extends IService<SignInEntity> {
     int batchInsert(List<SignInEntity> list);
 
     List<SignInEntity> monthList(@Param("userid")int userid, @Param("year")int year,@Param("month") int month);
+    List<SignInEntity> signBeforedays(@Param("userid")int userid, @Param("days")int days);
 
 }

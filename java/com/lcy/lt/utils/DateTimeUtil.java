@@ -8,8 +8,12 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestTemplate;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.Calendar;
+import java.util.Date;
 
 public class DateTimeUtil {
 
@@ -18,7 +22,7 @@ public class DateTimeUtil {
     static String holidyUrl = "http://timor.tech/api/holiday/year";
 
     //时间范围
-    public static boolean isWithinRange(LocalTime startT,LocalTime endT) {
+    public static boolean isWithinRange(LocalTime startT, LocalTime endT) {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime startTime = LocalDateTime.of(now.toLocalDate(), startT);
         LocalDateTime endTime = LocalDateTime.of(now.toLocalDate(), endT);
@@ -32,14 +36,13 @@ public class DateTimeUtil {
 
     /**
      * @param date 格式为MM-dd
-     * @return
-     *
-     *       DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("MM-dd");
+     * @return DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("MM-dd");
      */
-    public static boolean isHoliday(String date) {
+    public static Boolean isHoliday() {
         HttpHeaders headers = new HttpHeaders();
-        LocalDateTime now = LocalDateTime.now();
-
+//        LocalDateTime now = LocalDateTime.now();
+        DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("MM-dd");
+        String date = LocalDate.now().format(DAY_FORMATTER);
         ResponseEntity<String> response = restTemplate.exchange(holidyUrl, HttpMethod.GET, new HttpEntity(null, headers), String.class);
 
         JSONObject jsonObject = JSONObject.parseObject(response.getBody());
@@ -58,12 +61,13 @@ public class DateTimeUtil {
 
                     if (holiday)
                         return true;
-
+                    else
+                        return false;
                 }
             }
-            response.getBody();
+
         }
-        return false;
+        return null;
     }
 
     public static JSONObject findJSONObjectByKey(JSONArray jsonArray, String key) {
@@ -74,6 +78,14 @@ public class DateTimeUtil {
             }
         }
         return null;
+    }
+
+    public static boolean isWeekend() {
+        Date date = new Date();
+        Calendar calendar = Calendar.getInstance();
+        calendar.setTime(date);
+        int dayOfWeek = calendar.get(Calendar.DAY_OF_WEEK);
+        return dayOfWeek == Calendar.SATURDAY || dayOfWeek == Calendar.SUNDAY;
     }
 
 

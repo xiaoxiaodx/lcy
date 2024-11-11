@@ -15,7 +15,7 @@ public class QieziReplacePayEntity implements Serializable {
     String dfAccountChild;//支行名称
 
     String mchId = "866615499327963136";//商户号
-    String notifyUrl = "http://Apps.ltssgfjh.com/replacepay_res";//回调地址
+    String notifyUrl = "https://lt.ltssgfjh.com/replacepay_res";//回调地址
 
     String outTradeNo;//商户订单号
     String subject = "lt";//商品描述

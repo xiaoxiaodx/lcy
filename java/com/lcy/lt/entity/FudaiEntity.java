@@ -59,6 +59,9 @@ public class FudaiEntity implements Serializable {
     @TableField("total")
     private Integer total;
 
+    @ApiModelProperty("基数（买一次减少的次数）")
+    @TableField("base")
+    private Integer base;
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")
     @TableLogic

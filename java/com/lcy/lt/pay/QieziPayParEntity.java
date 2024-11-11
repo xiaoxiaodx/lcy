@@ -14,7 +14,7 @@ public class QieziPayParEntity implements Serializable {
     String body = "1234";//商品描述
     String mchName = "longten";//商户号
     String outTradeNo = "" ;//订单号
-    String upNotifyUrl = "https://apps.jxbcf.com/pay_res";//回调地址
+    String upNotifyUrl = "https://lt.ltssgfjh.com/pay_res";//回调地址
     String wayCode = "yhk";//支付类型：1.支付宝，2.微信, 3银联
     String sign = "";
 

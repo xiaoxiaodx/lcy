@@ -42,7 +42,7 @@ public class ShareholdingEntity implements Serializable {
     @TableField("period")
     private Integer period;
 
-    @ApiModelProperty("日收益")
+    @ApiModelProperty("周收益")
     @TableField("weekly_income")
     private Integer weeklyIncome;
 

@@ -1,6 +1,7 @@
 package com.lcy.lt.service.schedule;
 
 
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.lcy.lt.entity.*;
 import com.lcy.lt.service.*;
 import com.lcy.lt.entity.UserInfoEntity;
@@ -34,10 +35,31 @@ public class ScheduleService {
     @Autowired
     GlobalParameterService globalParameterService;
 
+    @Autowired
+    SignInService signInService;
 
-    @Scheduled(cron = "0 0 0 * * ?")
+
+    @Scheduled(cron = "5 0 0 * * ?")
     public void clearIncomeDaily() {
+
         incomeSettlement.clearIncomeDaily();
+
+        List<UserInfoEntity> allUser = userInfoService.list();
+
+        allUser.stream().forEach(item -> {
+
+            List<SignInEntity> slist = signInService.signBeforedays(item.getId(), 1);
+            if (slist == null || slist.size() == 0) {
+
+                UpdateWrapper<UserInfoEntity> updateWrapper = new UpdateWrapper<>();
+                updateWrapper.eq("id",item.getId());
+                updateWrapper.set("signin_lasts_days", 0);
+
+                userInfoService.update(null,updateWrapper);
+
+            }
+        });
+
     }
 
     /**
@@ -55,7 +77,7 @@ public class ScheduleService {
             UserInfoEntity u = allUser.get(i);
             incomeSettlement.licaiIncome(u);
 
-
+            incomeSettlement.fundIncome(u);
         }
     }
 

@@ -120,46 +120,46 @@
 <!--    </update>-->
 
 
-<!--    <resultMap id="bashMap" type="com.lcy.lt.entity.UserInfoEntity">-->
+    <resultMap id="bashMap" type="com.lcy.lt.entity.UserInfoEntity">
 
-<!--        <result column="parent_id" property="parentId"/>-->
-<!--        <result column="id" property="id"/>-->
-<!--        <result column="username" property="username"/>-->
-<!--        <result column="member_level" property="memberLevel"/>-->
 
-<!--        <result column="team_achievement" property="teamAchievement"/>-->
-<!--        <result column="name" property="name"/>-->
-<!--        <result column="id_card" property="idCard"/>-->
-<!--        <result column="phone" property="phone"/>-->
+        <result column="parent_id" property="parentId"/>
+        <result column="id" property="id"/>
+        <result column="username" property="username"/>
+        <result column="member_level" property="memberLevel"/>
 
-<!--        <result column="invitation_code" property="invitationCode"/>-->
-<!--        <result column="initial_share" property="initialShare"/>-->
-<!--        <result column="ipo" property="ipo"/>-->
-<!--        <result column="sign_in_income" property="signInIncome"/>-->
+        <result column="name" property="name"/>
+        <result column="id_card" property="idCard"/>
+        <result column="phone" property="phone"/>
 
-<!--        <result column="signin_pre_time" property="signinPreTime"/>-->
-<!--        <result column="signin_lasts_days" property="signinLastsDays"/>-->
-<!--        <result column="sign_in_count" property="signInCount"/>-->
-<!--        <result column="share_income" property="shareIncome"/>-->
+        <result column="sign_in_income" property="signInIncome"/>
+        <result column="invitation_code" property="invitationCode"/>
 
-<!--        <result column="product_income" property="productIncome"/>-->
-<!--        <result column="jxb_balance" property="jxbBalance"/>-->
-<!--        <result column="jbj_income" property="jbjIncome"/>-->
-<!--        <result column="jbj_next_income_time" property="jbjNextIncomeTime"/>-->
+        <result column="fudai_count" property="fudaiCount"/>
+        <result column="fudai_income_daily" property="fudaiIncomeDaily"/>
+        <result column="fudai_income" property="fudaiIncome"/>
 
-<!--        <result column="card_income" property="cardIncome"/>-->
-<!--        <result column="cash_balance" property="cashBalance"/>-->
+        <result column="lichai_count" property="lichaiCount"/>
+        <result column="licai_income_daily" property="licaiIncomeDaily"/>
+        <result column="lichai_income" property="lichaiIncome"/>
 
-<!--    </resultMap>-->
+        <result column="share_count" property="shareCount"/>
+        <result column="share_income_daily" property="shareIncomeDaily"/>
 
-<!--    <select id="batchSelectByParenId" resultMap="bashMap" parameterType="java.util.List">-->
-<!--        select *-->
-<!--        from ky_user_info-->
-<!--        where parent_id IN-->
-<!--        <foreach collection="ids" item="item" index="index" separator="," open="(" close=")">-->
-<!--            #{item}-->
-<!--        </foreach>-->
-<!--    </select>-->
+        <result column="team_product_income" property="teamProductIncome"/>
+        <result column="withdrawal_balance" property="withdrawalBalance"/>
+        <result column="invatetion_active_count" property="invatetionActiveCount"/>
+
+    </resultMap>
+
+    <select id="batchSelectByParenId" resultMap="bashMap" parameterType="java.util.List">
+        select *
+        from lt_user_info
+        where parent_id IN
+        <foreach collection="ids" item="item" index="index" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+    </select>
 
 
 

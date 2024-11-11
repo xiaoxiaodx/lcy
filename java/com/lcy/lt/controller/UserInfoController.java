@@ -1,9 +1,11 @@
 package com.lcy.lt.controller;
 
 import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.UpdateWrapper;
 import com.lcy.lt.entity.*;
 import com.lcy.lt.entity.http.ProductStatistics;
 
+import com.lcy.lt.entity.http.TeamIncomeInfo;
 import com.lcy.lt.redis.RedisUserinfo;
 import com.lcy.lt.redis.redisson.MyRedissonLock;
 import com.lcy.lt.response.ResponseInfo;
@@ -22,7 +24,11 @@ import org.springframework.web.bind.annotation.*;
 import javax.servlet.http.HttpServletRequest;
 import javax.validation.constraints.NotBlank;
 import javax.validation.constraints.NotNull;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.*;
+
+import static com.lcy.lt.entity.IncomeConstant.FUND_GET_SEEK;
 
 /**
  * <p>
@@ -57,6 +63,10 @@ public class UserInfoController {
 
     @Autowired
     FudaiService fudaiService;
+
+    @Autowired
+    FundService fundService;
+
     @Autowired
     LicaiService licaiService;
 
@@ -75,6 +85,8 @@ public class UserInfoController {
     @Autowired
     FudaiIncomeService fudaiIncomeService;
 
+    @Autowired
+    FundIncomeService fundIncomeService;
     @Autowired
     SignInService signInService;
     @Autowired
@@ -95,25 +107,25 @@ public class UserInfoController {
         UserInfoEntity user = userInfoService.getById(loginusr.getId());
 
 
-        String code = String.format("%05d", user.getId());
+        String code = String.format("%05d", 95823 + user.getId());
         user.setInvitationCode(code);
 
         return ResponseInfo.success(user);
     }
 
-//    @PostMapping("/team")
-//    @ApiOperation("团队信息")
-//    public ResponseInfo<TeamIncomeInfo> team(HttpServletRequest request) {
-//
-//        String token = request.getHeader("token");
-//
-//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-//
-//        if (loginusr == null)
-//            return ResponseInfo.fail("用户不存在");
-//
-//        return ResponseInfo.success(userPromotionIncomeService.team(loginusr.getId()));
-//    }
+    @GetMapping("/team")
+    @ApiOperation("团队信息")
+    public ResponseInfo<TeamIncomeInfo> team(HttpServletRequest request) {
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        return ResponseInfo.success(userInfoService.team(loginusr.getId()));
+    }
 
 //    @PostMapping("/designatedPersonnelTeam")
 //    @ApiOperation("指定用户id的团队信息")
@@ -134,9 +146,11 @@ public class UserInfoController {
 
         if (loginusr == null)
             return ResponseInfo.fail("用户不存在");
+
         QueryWrapper queryWrapper = new QueryWrapper();
         queryWrapper.eq("user_id", loginusr.getId());
         return ResponseInfo.success(userBankCardService.list(queryWrapper));
+
     }
 
 
@@ -169,6 +183,85 @@ public class UserInfoController {
         userBankCardService.save(userBankCardEntity);
 
         return ResponseInfo.success();
+    }
+
+
+    @PostMapping("/salaryRe")
+    @ApiOperation("团长薪资申请")
+    public ResponseInfo salaryRe(HttpServletRequest request, @RequestBody SalaryApplicationEntity sa) {
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+
+        UserInfoEntity u = userInfoService.getById(loginusr.getId());
+        if (u.getTeamSalary() != null && u.getTeamSalary() > 0)
+            return ResponseInfo.fail("已申请过");
+
+        if (u.getInvatetionActiveCount() == null || u.getInvatetionActiveCount() <= 50) {
+            return ResponseInfo.fail("不符合条件");
+        }
+
+        UpdateWrapper<UserInfoEntity> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", loginusr.getId());
+        updateWrapper.set("team_salary_request_status", 1);
+
+        userInfoService.update(null, updateWrapper);
+        return ResponseInfo.success("申请成功");
+    }
+
+    @GetMapping("/salaryReApply")
+    @ApiImplicitParams({
+            @ApiImplicitParam(value = "id", name = "id", dataType = "Integer", paramType = "query", required = true),
+            @ApiImplicitParam(value = "st", name = "是否通过，0不通过，2通过", dataType = "Integer", paramType = "query", required = true)
+    })
+    @ApiOperation("团长薪资申请审批")
+    public ResponseInfo salaryReApply(HttpServletRequest request,
+                                      @RequestParam("id") @NotNull(message = "id不能为空") Integer id,
+                                      @RequestParam("st") @NotNull(message = "st不能为空") Integer st) {
+
+        String token = request.getHeader("token");
+
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        UserInfoEntity u = userInfoService.getById(loginusr.getId());
+
+
+        if (u.getInvatetionActiveCount() == null || u.getInvatetionActiveCount() <= 50) {
+            return ResponseInfo.fail("不符合条件");
+        }
+
+        if (u.getTeamSalary() != null && u.getTeamSalary() > 0)
+            return ResponseInfo.fail("已申请过");
+
+        UpdateWrapper<UserInfoEntity> updateWrapper = new UpdateWrapper<>();
+        updateWrapper.eq("id", id);
+        updateWrapper.set("team_salary_request_status", st);
+        updateWrapper.set("team_salary", 30000);
+
+        userInfoService.update(null, updateWrapper);
+        return ResponseInfo.success("审批成功");
+    }
+    @GetMapping("/salaryReList")
+    @ApiOperation("团长薪资申请列表")
+    public ResponseInfo salaryReApplyList(HttpServletRequest request) {
+
+        String token = request.getHeader("token");
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        QueryWrapper<UserInfoEntity> queryWrapper = new QueryWrapper<>();
+        queryWrapper.eq("team_salary_request_status", 1);
+
+        return ResponseInfo.success(userInfoService.list( queryWrapper));
     }
 
     @GetMapping("/bindBankCard")
@@ -224,120 +317,56 @@ public class UserInfoController {
 
         return ResponseInfo.success();
     }
+    @GetMapping("/getInvestment")
+    @ApiOperation("取出定投本金")
+    public ResponseInfo getInvestment(HttpServletRequest request) {
 
-//    @PostMapping("/withdrawallocak")
-//    @ApiOperation("提现锁测试")
-//    public ResponseInfo withdrawal(){
-//        if (redisUserinfo.getWithdrawalLock("11111")) {
-//            return ResponseInfo.fail("24小时内只能提现一次!");
-//        }
-//        return ResponseInfo.success();
-//    }
-//
-//    @PostMapping("/withdrawal")
-//    @ApiOperation("提现")
-//    public ResponseInfo withdrawal(HttpServletRequest request,
-//                                   @RequestBody @Validated(ValidtorGroup.insert.class) UserWithdrawalEntity userWithdrawalEntity) {
-//
-//        //http://timor.tech/api/holiday/year
-//
-//        DateTimeFormatter DAY_FORMATTER = DateTimeFormatter.ofPattern("MM-dd");
-//
-//        if (DateTimeUtil.isHoliday(LocalDate.now().format(DAY_FORMATTER))) {
-//            return ResponseInfo.fail("节假日禁止提现!");
-//        }
-//
-//        if (!DateTimeUtil.isWithinRange(LocalTime.of(10, 0), LocalTime.of(16, 0))) {
-//            return ResponseInfo.fail("非工作时间禁止提现!");
-//        }
-//
-//
-//        String token = request.getHeader("token");
-//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-//        if (loginusr == null)
-//            return ResponseInfo.fail("用户不存在");
-//
-//        if (redisUserinfo.getWithdrawalLock(token)) {
-//            return ResponseInfo.fail("24小时内只能提现一次!");
-//        }
-//
-//        QueryWrapper queryWrapper1 = new QueryWrapper();
-//        queryWrapper1.eq("id", loginusr.getId());
-//        UserInfoEntity userInfoEntity = userInfoService.getOne(queryWrapper1);
-//        if (userInfoEntity.getBlackStatus() != null && userInfoEntity.getBlackStatus() == 1) {
-//            return ResponseInfo.fail("禁止提现,请联系管理员!");
-//        }
-//
-//        if (userInfoEntity.getBankCardNumber() == null || userInfoEntity.getBankCardNumber().isEmpty())
-//            return ResponseInfo.fail("银行卡不存在,请先绑卡");
-//
-//        int balance = userInfoEntity.getWithdrawalBalance();
-//        int withdrawal = userWithdrawalEntity.getMoney();
-//        if (balance < withdrawal)
-//            return ResponseInfo.fail("余额不足");
-//
-//        //接口支付单位是元
-//        int m = withdrawal + 2;//每笔提现都需要加2元
-//        boolean issucc = qieziPay.replacePay(String.valueOf(loginusr.getId()), loginusr.getName(),
-//                userInfoEntity.getBankCardNumber(),
-//                userInfoEntity.getBankName(),
-//                loginusr.getPhone(),
-//                m);
-//        if (issucc) {
-//            userInfoService.updateWithdrawalBalance(loginusr.getId(),-withdrawal);
-//            return ResponseInfo.success("发起提现成功!");
-//        } else {
-//            return ResponseInfo.success("发起提现失败!");
-//        }
-//    }
+        String token = request.getHeader("token");
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
 
-//    @GetMapping("/recharge")
-//    @ApiOperation("充值")
-//    @ApiImplicitParams({
-//            @ApiImplicitParam(value = "money", name = "money", dataType = "Integer", paramType = "query", required = true),
-//            @ApiImplicitParam(value = "支付参数,微信(wx) 支付宝(zfb) 银行卡(yhk)", name = "wayCode", dataType = "String", paramType = "query", required = true)
-//    })
-//    public ResponseInfo<QieziPayResEntity> recharge(HttpServletRequest request, @RequestParam("money") Integer money,
-//                                                    @RequestParam("wayCode") String wayCode) {
-//
-//        String token = request.getHeader("token");
-//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-//
-//
-//        if (loginusr == null)
-//            return ResponseInfo.fail("用户不存在");
-//        //接口编码:微信(wx) 支付宝(zfb) 银行卡(yhk)
-//
-//
-//        //充值接口单位是分，入参 money是元
-//        ResponseInfo res = qieziPay.pay(loginusr.getId(), loginusr.getName(), loginusr.getPhone(), money,
-//                wayCode, UserQieziPayEntity.TransactionType_Recharge, 0, 0, 0, "");
-//
-//
-//        return res;
-//    }
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+        FundEntity fundEntity = fundService.getById(1);
+        QueryWrapper queryWrapper = new QueryWrapper();
+        queryWrapper.eq("user_id", loginusr.getId());
+        queryWrapper.eq("transaction_name", fundEntity.getInvestmentName());
+        queryWrapper.eq("transaction_status",2);
 
-//    @Autowired
-//    UserQieziPayService userQieziPayService;
+        List<TransactionRecordsEntity> trList = transactionRecordsService.list(queryWrapper);
+        if(trList == null || trList.size() == 0)
+            return ResponseInfo.fail("未定投基金");
 
-//    @PostMapping("/withdrawalRecord")
-//    @ApiOperation("提现记录")
-//    public ResponseInfo<List<UserQieziPayEntity>> withdrawalRecord(HttpServletRequest request) {
-//
-//        String token = request.getHeader("token");
-//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-//
-//        if (loginusr == null)
-//            return ResponseInfo.fail("用户不存在");
-//
-//        QueryWrapper queryWrapper = new QueryWrapper();
-//        queryWrapper.eq("phone", loginusr.getPhone());
-//        queryWrapper.eq("transaction_type", 2);
-//
-//
-//        return ResponseInfo.success(userQieziPayService.list(queryWrapper));
-//    }
+        TransactionRecordsEntity tr = trList.get(0);
+        LocalDate t = tr.getCreateTime().toLocalDate();
+        LocalDate t30 = t.plusDays(30);
 
+        LocalDate curdata = LocalDate.now();
+
+        if(curdata.isBefore(t30)){
+            return ResponseInfo.fail("时间未到");
+        }
+
+        int seekmoney = 0;
+        for (int i=0;i<trList.size();i++){
+            seekmoney += (trList.get(i).getTransactionMoney().intValue());
+        }
+        userInfoService.updateUserIncome(FUND_GET_SEEK,loginusr.getId(),seekmoney);
+        return ResponseInfo.success();
+    }
+    @PostMapping("/fundDetails")
+    @ApiOperation("基金明细")
+    public ResponseInfo<List<FundIncomeEntity>> fundDetails(HttpServletRequest request) {
+
+        String token = request.getHeader("token");
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        QueryWrapper queryWrapper = new QueryWrapper();
+        queryWrapper.eq("user_id", loginusr.getId());
+        return ResponseInfo.success(fundIncomeService.list(queryWrapper));
+    }
 
     @PostMapping("/fudaiDetails")
     @ApiOperation("福袋明细")
@@ -368,7 +397,8 @@ public class UserInfoController {
         queryWrapper.eq("user_id", loginusr.getId());
         return ResponseInfo.success(licaiIncomeService.list(queryWrapper));
     }
-//
+
+    //
     @GetMapping("/shareDetails")
     @ApiOperation("原始股明细")
     public ResponseInfo<List<ShareIncomeEntity>> shareDetails(HttpServletRequest request) {
@@ -427,7 +457,7 @@ public class UserInfoController {
             return ResponseInfo.fail("用户不存在");
 
 
-        if (loginPwd.compareTo(userInfoEntity.getPassword())!=0)
+        if (loginPwd.compareTo(userInfoEntity.getPassword()) != 0)
             return ResponseInfo.fail("登录密码验证失败");
 
         String loginNewPwdEncode = loginNewPwd;
@@ -443,7 +473,7 @@ public class UserInfoController {
             if (payPwd == null || payPwd.isEmpty())
                 return ResponseInfo.fail("支付密码不能为空");
 
-            if (payPwd.compareTo(userInfoEntity.getPayPassword())!=0)
+            if (payPwd.compareTo(userInfoEntity.getPayPassword()) != 0)
                 return ResponseInfo.fail("支付密码验证失败");
         }
 
@@ -470,13 +500,15 @@ public class UserInfoController {
     @ApiImplicitParams({
             @ApiImplicitParam(value = "身份证", name = "idCard", dataType = "Stirng", paramType = "query", required = true),
             @ApiImplicitParam(value = "姓名", name = "name", dataType = "Stirng", paramType = "query", required = true),
-            @ApiImplicitParam(value = "手机号", name = "phone", dataType = "Stirng", paramType = "query", required = true)
+            @ApiImplicitParam(value = "手机号", name = "phone", dataType = "Stirng", paramType = "query", required = true),
+            @ApiImplicitParam(value = "收货地址", name = "addr", dataType = "Stirng", paramType = "query", required = true)
     })
     @Validated
     public ResponseInfo setInfo(HttpServletRequest request,
                                 @RequestParam("idCard") @NotBlank(message = "请输入身份证号码") String idCard,
                                 @RequestParam("name") @NotBlank(message = "请输入姓名") String name,
-                                @RequestParam("phone") @NotBlank(message = "请输入手机号") String phone) {
+                                @RequestParam("phone") @NotBlank(message = "请输入手机号") String phone,
+                                @RequestParam("addr") @NotBlank(message = "请输入收货地址") String addr) {
 
 
         String token = request.getHeader("token");
@@ -495,13 +527,12 @@ public class UserInfoController {
 
         UserInfoEntity user = new UserInfoEntity();
         user.setId(userInfoEntity.getId());
-        user.setPhone1(phone);
+        user.setPhone(phone);
         user.setName(name);
         user.setIdCard(idCard);
-
+        user.setAddr(addr);
 
         return ResponseInfo.success(userInfoService.saveOrUpdate(user));
-
     }
 
     @PostMapping("/downloadUrl")
@@ -535,7 +566,7 @@ public class UserInfoController {
         FudaiEntity fudaiEntity = fudaiService.getById(1);
         ShareholdingEntity shareholdingEntity = shareholdingService.getById(1);
         LicaiEntity licaiEntity = licaiService.getById(1);
-
+        FundEntity fundEntity = fundService.getById(1);
 
         UserInfoEntity userInfoEntity = userInfoService.getById(loginusr.getId());
 
@@ -557,126 +588,43 @@ public class UserInfoController {
                 String.valueOf(userInfoEntity.getShareCount()),
                 String.valueOf(userInfoEntity.getShareIncomeDaily()),
                 String.valueOf(userInfoEntity.getShareIncome())));
+
+
+//        allStatistics.add(new ProductStatistics(fundEntity.getName(),
+//                String.valueOf(userInfoEntity.getFundInvestmentCount()+userInfoEntity.getFundReinvestmentCount()),
+//                String.valueOf(userInfoEntity.getFundInvestmentIncomeDaily() + userInfoEntity.getFundReinvestmentIncomeDaily()),
+//                String.valueOf(userInfoEntity.getFundInvestmentIncome()+userInfoEntity.getFundReinvestmentIncome())));
+
         return ResponseInfo.success(allStatistics);
 
     }
 
 
-    //    @Autowired
-//    UserQieziPayService qieziPayService;
-    @Autowired
-    RabbitTemplate rabbitTemplate;
+    @GetMapping("/getTicket")
+    @ApiOperation("获取门票")
+    @Validated
+    public ResponseInfo setInfo(HttpServletRequest request) {
 
-//    @GetMapping("/forcePay")
-//    @ApiOperation("强制支付成功")
-//    @ApiImplicitParams({
-//            @ApiImplicitParam(value = "本系统订单号", name = "outTradeNo", dataType = "String", paramType = "query", required = true)
-//    })
-//    public ResponseInfo forcePay(HttpServletRequest request,
-//                                 @RequestParam("outTradeNo")
-//                                 @NotBlank(message = "订单号不能为空") String outTradeNo) {
-//
-//        String token = request.getHeader("token");
-//        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
-//        if (loginusr == null)
-//            return ResponseInfo.fail("用户不存在");
-//
-//        String[] strarr = outTradeNo.split("_");
-//
-//        String usrid = strarr[3];
-//
-//        MyLogger.forcePayLogger().info("------>>>>>>强制支付成功 :" + " outTradeNo:" + outTradeNo + " user_id:" + usrid);
-//
-//        QueryWrapper queryWrapper = new QueryWrapper();
-//        queryWrapper.eq("appOrderNo", outTradeNo);
-//        queryWrapper.eq("status", 3);
-//        queryWrapper.eq("user_id", usrid);
-//
-//        UserQieziPayEntity qieziPayEntity = qieziPayService.getOne(queryWrapper);
-//
-//        if (qieziPayEntity == null) {
-//            MyLogger.forcePayLogger().info("不是超时的订单:" + outTradeNo);
-//            return ResponseInfo.fail("不是超时的订单:" + outTradeNo);
-//        }
-//
-//        qieziPayEntity.setStatus((byte) 2);
-//        qieziPayEntity.setRemark("强制支付成功");
-//        qieziPayService.saveOrUpdate(qieziPayEntity);
-//
-//
-//        MyLogger.forcePayLogger().info("强制支付成功:" + outTradeNo);
-//        //所有状态都为支付成功
-//        byte tstate =2 ;
-//
-//        int ppt = qieziPayEntity.getPurchaseProductType();
-//
-//        if (ppt == UserCostMsg.Cost_Type_Recharge) {
-//
-//            BigDecimal yuan = qieziPayEntity.getMoney();
-//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashIncomeRouteKey,
-//                    new UserCashIncomeMsg(Cash_Income_Type_Recharge, yuan, qieziPayEntity.getUserId()));
-//
-//        } else if (ppt == UserCostMsg.Cost_Type_Product) {
-//
-//            UserProductEntity entity = new UserProductEntity();
-//            entity.setProductId(qieziPayEntity.getPurchaseProductId());
-//            entity.setUserId(qieziPayEntity.getUserId());
-//            entity.setPurchaseStatus(tstate);
-//            entity.setPrice(qieziPayEntity.getMoney());
-//            entity.setPurchaseTime(TimeZoneUtil.now());
-//            entity.setProductName(qieziPayEntity.getPurchaseProductName());
-//            entity.setId(qieziPayEntity.getUserProductId());
-//
-//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-//
-//        } else if (ppt == UserCostMsg.Cost_Type_Share) {
-//            UserShareEntity entity = new UserShareEntity();
-//            entity.setShareId(qieziPayEntity.getPurchaseProductId());
-//            entity.setUserId(qieziPayEntity.getUserId());
-//            entity.setPurchaseStatus(tstate);
-//            entity.setPrice(qieziPayEntity.getMoney());
-//            entity.setPurchaseTime(TimeZoneUtil.now());
-//            entity.setShareName(qieziPayEntity.getPurchaseProductName());
-//            entity.setId(qieziPayEntity.getUserProductId());
-//
-//            //
-//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-//            //产生的ipo
-//            QueryWrapper qw = new QueryWrapper();
-//            qw.eq("id", qieziPayEntity.getPurchaseProductId());
-//            ShareEntity share = shareService.getOne(qw);
-//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_IpoIncomeRouteKey, new UserIpoMsg(
-//                    qieziPayEntity.getUserId(),
-//                    share.getIpoCount(), share.getInitialShareCount()));
-//
-//        } else if (ppt == UserCostMsg.Cost_Type_Jbj) {
-//            UserJbjEntity entity = new UserJbjEntity();
-//            entity.setJbjId(qieziPayEntity.getPurchaseProductId());
-//            entity.setUserId(qieziPayEntity.getUserId());
-//            entity.setPurchaseStatus(tstate);
-//            entity.setPrice(qieziPayEntity.getMoney());
-//            entity.setPurchaseTime(TimeZoneUtil.now());
-//            entity.setId(qieziPayEntity.getUserProductId());
-//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-//        } else if (ppt == UserCostMsg.Cost_Type_Card) {
-//            UserCardEntity entity = new UserCardEntity();
-//            entity.setId(qieziPayEntity.getUserProductId());
-//            entity.setCardId(qieziPayEntity.getPurchaseProductId());
-//            entity.setUserId(qieziPayEntity.getUserId());
-//            entity.setPurchaseStatus(tstate);
-//            entity.setPrice(qieziPayEntity.getMoney());
-//            entity.setPurchaseTime(TimeZoneUtil.now());
-//            entity.setCardName(qieziPayEntity.getPurchaseProductName());
-//            rabbitTemplate.setMessageConverter(new Jackson2JsonMessageConverter());
-//            rabbitTemplate.convertAndSend(Rabbit_ExchangeName, Rabbit_CashSettlementRouteKey, entity);
-//        }
-//
-//
-//        return ResponseInfo.success();
-//    }
+
+        String token = request.getHeader("token");
+        RedisUserInfoEntity loginusr = redisUserinfo.getTokenUser(token);
+
+        if (loginusr == null)
+            return ResponseInfo.fail("用户不存在");
+
+        QueryWrapper<TransactionRecordsEntity> queryWrapper = new QueryWrapper();
+        queryWrapper.eq("user_id", loginusr.getId());
+        queryWrapper.eq("transaction_status", 2);
+        List<TransactionRecordsEntity> trlist = transactionRecordsService.list(queryWrapper);
+
+        if (trlist.size() > 0) {
+            String code = String.format("%05d", loginusr.getId());
+            return ResponseInfo.success(new TString("YSMLTSS2024" + code));
+        }
+
+        return ResponseInfo.fail("条件不符");
+    }
+
+
 
 }

@@ -33,4 +33,9 @@ public class SignInServiceImpl extends ServiceImpl<SignInMapper, SignInEntity> i
     public List<SignInEntity> monthList(int userid,int year,int month) {
         return signInMapper.monthList(userid,year,month);
     }
+
+    @Override
+    public List<SignInEntity> signBeforedays(int userid, int days) {
+        return signInMapper.signBeforedays(userid,days);
+    }
 }

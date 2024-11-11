@@ -291,7 +291,7 @@ public class QieziPay {
                 te.setRemarks("正在支付");
 
                 transactionRecordsService.save(te);
-                redisPayExpire.setPayExpire(te.getId());
+//                redisPayExpire.setPayExpire(te.getId());
 
                 return ResponseInfo.success(new QieziPayResEntity(dataJson.getString("payUrl")));
             }
@@ -359,7 +359,7 @@ public class QieziPay {
             te.setRemarks("提现中");
             te.setTransactionStatus((byte) 1);
             transactionRecordsService.save(te);
-
+//            redisPayExpire.setPayExpire(te.getId());
             return true;
         } else {
             te.setRemarks("提现发起失败");
@@ -367,6 +367,7 @@ public class QieziPay {
             transactionRecordsService.save(te);
             return false;
         }
+
     }
 
     public static String getSign(Map<String, Object> map, String skey) {

@@ -96,7 +96,8 @@ public class LoginController {
             return ResponseInfo.fail("密码不一致");
 
         Integer uid = Integer.valueOf(invitationCode);
-        UserInfoEntity parent = userInfoService.getById(uid);
+
+        UserInfoEntity parent = userInfoService.getById(uid-95823);
         if (parent == null)
             return ResponseInfo.fail("邀请码错误");
 

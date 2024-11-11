@@ -2,6 +2,7 @@ package com.lcy.lt.service;
 
 import com.lcy.lt.entity.UserInfoEntity;
 import com.baomidou.mybatisplus.extension.service.IService;
+import com.lcy.lt.entity.http.TeamIncomeInfo;
 
 /**
  * <p>
@@ -22,8 +23,11 @@ public interface UserInfoService extends IService<UserInfoEntity> {
 
     void updateUserShareCount(int id,int count);
     void updateUserLicaiCount(int id,int count);
-
+    void updateUserFundInvestmentCount(int id,int count);
+    void updateUserFundReinvestmentCount(int id,int count);
     void updateUserFudaiIncome(int id, int mney);
-
+    void updateFundIncome(int id, int investmentincome, int reinvestmentincome);
     void updateUserFudaiActiveCount(int id, int count);
+
+    TeamIncomeInfo team(int id);
 }

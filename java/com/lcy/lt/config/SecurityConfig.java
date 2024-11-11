@@ -97,7 +97,7 @@ public class SecurityConfig {
     public WebSecurityCustomizer webSecurityCustomizer() {
         return (web) -> web.ignoring().antMatchers("/css/**", "/js/**", "/index.html","/image/info",
                 "/img/**", "/fonts/**", "/favicon.ico", "/verifyCode","/regist","/modify","/forceResetPayPwd",
-                "/forceResetLoginPwd","/pay_res","/replacepay_res",
+                "/forceResetLoginPwd","/pay_res","/replacepay_res","/image/onlineCustomerService",
                 "/doc.html", "/swagger-ui.html", "/webjars/**", "/swagger-resources/**", "/v2/**");
     }
 

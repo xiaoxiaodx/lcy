@@ -16,5 +16,5 @@ public class QieziPayCallback implements Serializable {
     String sign;
     String subject;
     Long notifyTime;
-    Integer tradeStatus;
+    Integer state;
 }

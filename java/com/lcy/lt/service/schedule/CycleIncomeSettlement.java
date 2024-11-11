@@ -12,6 +12,7 @@ import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.math.BigDecimal;
 import java.time.format.DateTimeFormatter;
 
 @Component
@@ -39,10 +40,52 @@ public class CycleIncomeSettlement {
     @Autowired
     ShareIncomeService shareIncomeService;
 
+    @Autowired
+    FundService fundService;
+    @Autowired
+    FundIncomeService fundIncomeService;
+    public void fundIncome(UserInfoEntity userInfo){
+
+        int investmentcount = userInfo.getFundInvestmentCount();
+        int reinvestmentcount = userInfo.getFundReinvestmentCount();
+        if(investmentcount <=0 && reinvestmentcount<=0)
+            return;
+
+
+        FundEntity fundEntity = fundService.getById(1);
+        int price = fundEntity.getInvestmentPrice();
+        int investment = price*investmentcount; // 定投金额
+        int reinvestment = price * reinvestmentcount;
+        double investmentDailyRate = fundEntity.getInvestmentDailyrate().doubleValue();
+        double reinvestmentDailyRate = fundEntity.getReinvestmentDailyrate().doubleValue();
+
+        int investmentDailyIncome = (int) (investmentDailyRate * investment);
+        int reinvestmentDailyIncome =  (int) (reinvestmentDailyRate * reinvestment);
+        FundIncomeEntity fundIncomeEntity = new FundIncomeEntity();
+        fundIncomeEntity.setUserId(userInfo.getId());
+        fundIncomeEntity.setInvestmentCount(userInfo.getFundInvestmentCount());
+        fundIncomeEntity.setReinvestmentCount(userInfo.getFundReinvestmentCount());
+        fundIncomeEntity.setInvestmentMoney(investment);
+        fundIncomeEntity.setReinvestmentMoney(reinvestment);
+        fundIncomeEntity.setInvestmentDailyincome(investmentDailyIncome);
+        fundIncomeEntity.setReinvestmentDailyincome(reinvestmentDailyIncome);
+
+        fundIncomeService.save(fundIncomeEntity);
+
+        userInfoService.updateFundIncome(userInfo.getId(),investmentDailyIncome,reinvestmentDailyIncome);
+
+
+
+        String logbase = "基金产品收益---> 用户:" + userInfo.getName() + "-" + userInfo.getUsername()
+                + "  定投数量:" + investmentcount+ "  定投金额:" + investment + "  收益:" + investmentDailyIncome
+                + "  复投数量:" + reinvestmentcount+ "  复投金额:" + reinvestment + "  收益:" + reinvestmentDailyIncome;
+        logger.info(logbase);
+
+    }
     public void licaiIncome(UserInfoEntity userInfo) {
 
-        int licaiCount = userInfo.getLichaiCount();
-        if (licaiCount <= 0)
+        Integer licaiCount = userInfo.getLichaiCount();
+        if (licaiCount==null || licaiCount <= 0)
             return;
         LicaiEntity licaiEntity = licaiService.getById(1);
         int dincome = licaiEntity.getDailyIncome();
@@ -52,6 +95,7 @@ public class CycleIncomeSettlement {
                 + "  数量:" + licaiCount + "  收益:" + income;
 
         logger.info(logbase);
+
         LicaiIncomeEntity licaiIncomeEntity = new LicaiIncomeEntity();
         licaiIncomeEntity.setDayilyIncome(income);
         licaiIncomeEntity.setUserId(userInfo.getId());
@@ -61,7 +105,6 @@ public class CycleIncomeSettlement {
         
         
         userInfoService.updateUserIncome(IncomeConstant.PRODUCT_LICAI,userInfo.getId(), income);
-
 
     }
 

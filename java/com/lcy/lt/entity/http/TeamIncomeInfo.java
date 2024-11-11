@@ -24,29 +24,36 @@ public class TeamIncomeInfo implements Serializable {
     @ApiModelProperty("用户姓名")
     String name;
 
-    @ApiModelProperty("推广奖励")
-    BigDecimal promotionReward = BigDecimal.valueOf(0);
+    @ApiModelProperty("会员登记")
+    String memberLevel;
 
-    @ApiModelProperty("业绩奖励")
-    BigDecimal achievenmentReward = BigDecimal.valueOf(0);
+    @ApiModelProperty("佣金")
+    BigDecimal kickback = BigDecimal.valueOf(0);
 
-    @ApiModelProperty("推广人数")
+    @ApiModelProperty("邀请人数")
     Integer invitationCount = 0;
+
+    @ApiModelProperty("邀请订单")
+    Integer orderCount = 0;
+
+    @ApiModelProperty("今日新增")
+    Integer increaseToday = 0;
+
+    @ApiModelProperty("今日业绩")
+    BigDecimal incomeToday = BigDecimal.valueOf(0);
+
+
+    @ApiModelProperty("一级奖励")
+    List<TeamIncomeInfo> level1;
+
+    @ApiModelProperty("二级奖励")
+    List<TeamIncomeInfo> level2;
+
+    @ApiModelProperty("三级奖励")
+    List<TeamIncomeInfo> level3;
 
 
     @ApiModelProperty("时间")
     @JsonFormat(pattern = "yyyy-MM-dd")
     LocalDate incomeTime;
-
-    @ApiModelProperty("订单数量")
-    Integer orderCount = 0;
-
-    @ApiModelProperty("一级奖励")
-    List<TeamIncomeInfo> levl1;
-
-    @ApiModelProperty("一级奖励")
-    List<TeamIncomeInfo> levl2;
-
-    @ApiModelProperty("一级奖励")
-    List<TeamIncomeInfo> levl3;
 }

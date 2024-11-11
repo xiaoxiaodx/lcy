@@ -2,12 +2,12 @@ spring:
   application:
     name: lt
   datasource:
-    username: root
-    password: Zp123456
-    url: jdbc:mysql://192.168.10.180:3306/lt
-#    username: lcy_dmj
-#    password: Lcy_Dmj@58[
-#    url: jdbc:mysql://18.143.127.211:3306/ky
+    username: dmj
+    password: 0pQW5YAm470KExlN
+    url: jdbc:mysql://149.28.146.21:3306/lt
+#    username: root
+#    password: Zp123456
+#    url: jdbc:mysql://192.168.10.180:3306/lt
     driver-class-name: com.mysql.cj.jdbc.Driver
 #  rabbitmq:
 #    host: 192.168.10.180
@@ -23,7 +23,7 @@ spring:
 #        acknowledge-mode: manual              # 消息开启手动确认
 #        default-requeue-rejected: true        # 拒绝消息是否重回队列
   redis:
-    host: 192.168.10.180
+    host: 127.0.0.1
     port: 6379
   mvc:
     async:

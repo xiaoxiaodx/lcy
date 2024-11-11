@@ -75,12 +75,13 @@ public class SignInController {
         LocalDateTime now = TimeZoneUtil.now();
 
         if (!redisUserinfo.isSign(String.valueOf(loginusr.getId()))) {
+
             logger.info("签到:" + now.getYear() + "-" + now.getMonthValue() + "-" + now.getDayOfMonth());
             SignInEntity signInEntity = new SignInEntity();
             signInEntity.setReward(BigDecimal.valueOf(2));
             signInEntity.setUserId(loginusr.getId());
-            signInService.save(signInEntity);
 
+            signInService.save(signInEntity);
 
             userInfoService.updateUserIncome(IncomeConstant.SIGN,loginusr.getId(),2);
         } else

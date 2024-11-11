@@ -3,6 +3,8 @@ package com.lcy.lt.mapper;
 import com.lcy.lt.entity.UserInfoEntity;
 import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
+import java.util.List;
+
 /**
  * <p>
  *  Mapper 接口
@@ -18,7 +20,7 @@ public interface UserInfoMapper extends BaseMapper<UserInfoEntity> {
 //    public int batchUpdateIpo(List<UserInfoEntity> list);//批量更新上市股
 //    public int batchUpdateJxbIncome(List<UserInfoEntity> list);//批量更新收益
 //    public int batchUpdateAchievement(List<UserInfoEntity> list);//批量更新业绩
-//    List<UserInfoEntity> batchSelectByParenId(List<Integer> ids);
+    List<UserInfoEntity> batchSelectByParenId(List<Integer> ids);
 //
 //    int batchUpdateJbjNextIncomeTime(List<UserInfoEntity> list);
 

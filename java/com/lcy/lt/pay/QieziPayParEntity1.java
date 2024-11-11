@@ -11,7 +11,7 @@ public class QieziPayParEntity1  implements Serializable {
     String clientIp = "127.0.0.1";
 
     String mchId = "866461397929754624";
-    String notifyUrl = "http://Apps.ltssgfjh.com/pay_res";//回调地址
+    String notifyUrl = "https://lt.ltssgfjh.com/pay_res";//回调地址
 
 //    String notifyUrl = "http://38.180.75.72:9100/pay_res";//回调地址
     String outTradeNo = "" ;//订单号
