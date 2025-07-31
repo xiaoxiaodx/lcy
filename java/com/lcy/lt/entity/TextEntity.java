@@ -6,8 +6,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableLogic;
 import com.baomidou.mybatisplus.annotation.TableName;
 import java.io.Serializable;
-
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
 import lombok.Getter;
@@ -19,11 +17,11 @@ import lombok.Setter;
  * </p>
  *
  * @author dmj
- * @since 2024-01-29
+ * @since 2024-11-18
  */
 @Getter
 @Setter
-@TableName("lt_text")
+@TableName("bc_text")
 @ApiModel(value = "TextEntity对象", description = "")
 public class TextEntity implements Serializable {
 
@@ -32,6 +30,15 @@ public class TextEntity implements Serializable {
     @TableId(value = "id", type = IdType.AUTO)
     private Integer id;
 
+    @ApiModelProperty("文本名称")
+    @TableField("name")
+    private String name;
+
+    @ApiModelProperty("标题")
+    @TableField("title")
+    private String title;
+
+    @ApiModelProperty("文本类型")
     @TableField("type")
     private String type;
 
@@ -39,19 +46,12 @@ public class TextEntity implements Serializable {
     @TableField("idx")
     private Integer idx;
 
-    @ApiModelProperty("文本名字")
-    @TableField("name")
-    private String name;
-
-    @TableField("title")
-    private String title;
-
+    @ApiModelProperty("文本内容")
     @TableField("content")
     private String content;
 
     @ApiModelProperty(value = "逻辑删除",hidden = true)
     @TableField("delete_flag")
     @TableLogic
-    @JsonIgnore
     private Byte deleteFlag;
 }

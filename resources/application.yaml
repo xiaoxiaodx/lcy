@@ -1,13 +1,10 @@
 spring:
   application:
-    name: lt
+    name: bc
   datasource:
-    username: dmj
-    password: 0pQW5YAm470KExlN
-    url: jdbc:mysql://149.28.146.21:3306/lt
-#    username: root
-#    password: Zp123456
-#    url: jdbc:mysql://192.168.10.180:3306/lt
+    username: root
+    password: Zp123456
+    url: jdbc:mysql://192.168.10.180:3306/bc
     driver-class-name: com.mysql.cj.jdbc.Driver
 #  rabbitmq:
 #    host: 192.168.10.180

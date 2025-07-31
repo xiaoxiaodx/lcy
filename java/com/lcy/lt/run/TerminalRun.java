@@ -1,6 +1,7 @@
 package com.lcy.lt.run;
 
 
+import com.lcy.lt.entity.MyTimer;
 import com.lcy.lt.service.schedule.ScheduleService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,6 +19,8 @@ public class TerminalRun implements CommandLineRunner {
     private Logger log = LoggerFactory.getLogger(TerminalRun.class);
 
 
+    @Autowired
+    MyTimer myTimer;
 
     @Autowired
     ScheduleService service;
@@ -29,6 +32,9 @@ public class TerminalRun implements CommandLineRunner {
 
 //        service.dailyInome();
 //        service.weeklyIncome();
+
+
+        myTimer.start();
     }
 
 }

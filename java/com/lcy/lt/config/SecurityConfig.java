@@ -96,8 +96,8 @@ public class SecurityConfig {
     @Bean
     public WebSecurityCustomizer webSecurityCustomizer() {
         return (web) -> web.ignoring().antMatchers("/css/**", "/js/**", "/index.html","/image/info",
-                "/img/**", "/fonts/**", "/favicon.ico", "/verifyCode","/regist","/modify","/forceResetPayPwd",
-                "/forceResetLoginPwd","/pay_res","/replacepay_res","/image/onlineCustomerService",
+                "/img/**", "/fonts/**", "/favicon.ico", "/regist","/record/page","/record/reward",
+                "/user/countdown","/text/list",
                 "/doc.html", "/swagger-ui.html", "/webjars/**", "/swagger-resources/**", "/v2/**");
     }
 

@@ -11,7 +11,7 @@ import java.util.Collections;
 
 public class CodeGenerator {
 
-    static String sqlurl = "jdbc:mysql://192.168.10.180:3306/lt";
+    static String sqlurl = "jdbc:mysql://192.168.10.180:3306/bc";
     static String sqluser = "root";// 数据库账号
     static String sqlpassword = "Zp123456";// 数据库密码
 
@@ -20,7 +20,7 @@ public class CodeGenerator {
 
     static String mappath = "";
 
-    static String filter_table_pre = "lt_";
+    static String filter_table_pre = "bc_";
     static String mapxmlpath = "/src/main/resources/mapper";// 设置mapperXml生成路径
 //    static String[] tables = {
 //            "ky_card","ky_card_sale_record","ky_card_cycle_reward_rule",
@@ -31,7 +31,7 @@ public class CodeGenerator {
 //            "ky_share","ky_share_sale_record",
 //            "ky_sign_in","ky_sign_in_cycle_reward_rule",
 //            "ky_user_info"};// 设置需要生成的表名
-    static String[] tables = {"lt_banlance_fund_record","lt_fund","lt_fund_income"};
+    static String[] tables = {"bc_text"};
     /**
      * 执行 run
      */

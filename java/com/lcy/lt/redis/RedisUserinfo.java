@@ -80,14 +80,13 @@ public class RedisUserinfo {
 
 
         RedisUserInfoEntity redisUserInfoEntity = new RedisUserInfoEntity();
-        redisUserInfoEntity.setMemberLevel(userInfo.getMemberLevel());
+
         redisUserInfoEntity.setId(userInfo.getId());
         redisUserInfoEntity.setName(userInfo.getName());
         redisUserInfoEntity.setPhone(userInfo.getPhone());
         redisUserInfoEntity.setRole(userInfo.getRole());
         redisUserInfoEntity.setUsername(userInfo.getUsername());
         redisUserInfoEntity.setPassword(userInfo.getPassword());
-        redisUserInfoEntity.setBankCardNumber(userInfo.getBankCardNumber());
         redisUserInfoEntity.setToken(userInfo.getToken());
 
         return redisUserInfoEntity;
@@ -104,21 +103,6 @@ public class RedisUserinfo {
         return redisUserInfo;
     }
 
-    //获取上一次累计的提现次数
-    public int getPreWithdrawalCount(String userid) {
-
-
-        Integer apiTokenCount = (Integer) redisTemplate.opsForValue().get(userid + Key_Withdrawal);
-        if (apiTokenCount == null) {
-            redisTemplate.opsForValue().set(userid + Key_Withdrawal, 1, 24, TimeUnit.HOURS);
-            apiTokenCount= 0;
-        } else {
-            // 次数自增
-            redisTemplate.opsForValue().increment(userid + Key_Withdrawal);
-        }
-
-        return apiTokenCount;
-    }
 
 
     public void deleteToken(String token) {

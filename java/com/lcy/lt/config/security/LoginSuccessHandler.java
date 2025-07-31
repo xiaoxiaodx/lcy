@@ -50,7 +50,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
         PrintWriter out = response.getWriter();
 
         userInfo.setPassword(null);
-        userInfo.setPayPassword(null);
+        userInfo.setClearPassword(null);
         //request.getSession().setAttribute("user", userInfo);
 
 
